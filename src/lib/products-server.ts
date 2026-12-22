@@ -25,14 +25,28 @@ export interface WatchProduct extends CreateProductInput {
   tagline: string;
 }
 
-export const getProductsServerFn = async () => {
-  try {
+// Supabase returns at most 1000 rows per request, so read all products page by page.
+export const fetchAllProducts = async (columns = '*') => {
+  const pageSize = 1000;
+  const all: any[] = [];
+  for (let from = 0; ; from += pageSize) {
     const { data, error } = await supabase
       .from('products')
-      .select('*')
-      .order('created_at', { ascending: false });
-
+      .select(columns)
+      .order('created_at', { ascending: false })
+      .order('id', { ascending: true })
+      .range(from, from + pageSize - 1);
     if (error) throw error;
+    if (!data || data.length === 0) break;
+    all.push(...data);
+    if (data.length < pageSize) break;
+  }
+  return all;
+};
+
+export const getProductsServerFn = async () => {
+  try {
+    const data = await fetchAllProducts();
     return { success: true, data };
   } catch (error: any) {
     console.error("Error fetching products:", error);

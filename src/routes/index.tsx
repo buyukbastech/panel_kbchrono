@@ -1,3 +1,4 @@
+import { fetchAllProducts } from "@/lib/products-server";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState, useEffect } from "react";
 import { Search, Bell, Settings, TrendingUp, TrendingDown, Watch, Rocket, FileText, Archive } from "lucide-react";
@@ -30,9 +31,7 @@ function DashboardOverview() {
   useEffect(() => {
     async function fetchStats() {
       try {
-        const { data, error } = await supabase
-          .from('products')
-          .select('*');
+        const data = await fetchAllProducts();
 
         if (data) {
           const total = data.length;
