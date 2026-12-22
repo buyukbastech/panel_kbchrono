@@ -24,6 +24,16 @@ const collections = [
   "Hublot",
   "Frank Muller",
   "IWC",
+  "Vacheron Constantin",
+  "A. Lange & Söhne",
+  "Breguet",
+  "Tudor",
+  "Bvlgari",
+  "Chopard",
+  "Piaget",
+  "Panerai",
+  "Breitling",
+  "Jacob & Co",
   "Rare Bags",
   "Jewellery",
   "Personalization",
@@ -37,6 +47,7 @@ const collections = [
   "Wallets & Card Holders",
   "Scarves",
   "Straps & Volume Rings",
+  "Home Accessories",
 ];
 const NEW_COLLECTIONS = collections.slice(collections.indexOf("Clothing & Shoes"));
 const NON_WATCH = ["Rare Bags", "Jewellery", "Personalization", "Old Money", ...NEW_COLLECTIONS];
