@@ -230,8 +230,16 @@ export function ProductList({
     }
   };
 
+  const [pendingDelete, setPendingDelete] = useState<string | null>(null);
   const handleDelete = async (id: string) => {
-    if (!confirm("Bu ürünü kalıcı olarak silmek istediğinizden emin misiniz?")) return;
+    // first tap arms the button, second tap (within 5 s) deletes — no browser pop-up
+    if (pendingDelete !== id) {
+      setPendingDelete(id);
+      toast.warning("Kalıcı silmek için çöp kutusuna tekrar basın.");
+      setTimeout(() => setPendingDelete((cur) => (cur === id ? null : cur)), 5000);
+      return;
+    }
+    setPendingDelete(null);
     try {
       const result = await deleteProductServerFn({ data: { id } });
       if (result.success) {
