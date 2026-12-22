@@ -189,6 +189,7 @@ export function ProductList({
   const [isLoading, setIsLoading] = useState(true);
   const [editingProduct, setEditingProduct] = useState<any>(null);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [query, setQuery] = useState("");
 
   const fetchProducts = async () => {
     try {
@@ -269,12 +270,26 @@ export function ProductList({
     );
   }
 
+  const q = query.trim().toLowerCase();
+  const shown = q
+    ? products.filter((p: any) => `${p.name || ""} ${p.sku || ""} ${p.collection || ""}`.toLowerCase().includes(q))
+    : products;
+
   return (
     <div className="rounded-2xl border border-border bg-surface/40 backdrop-blur-md overflow-hidden animate-fade-up">
+      <div className="border-b border-border/40 p-3 sm:p-4">
+        <input
+          type="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Ürün ara (isim, SKU veya koleksiyon)…"
+          className="w-full rounded-xl border border-border/60 bg-surface-elevated/60 px-4 py-2.5 text-sm outline-none focus:border-gold/50"
+        />
+      </div>
 
       {/* ── MOBILE: card list (hidden on lg+) ────────────────────────────────── */}
       <div className="lg:hidden divide-y divide-border/40">
-        {products.map((product: any) => (
+        {shown.map((product: any) => (
           <ProductCard
             key={product.id}
             product={product}
@@ -301,7 +316,7 @@ export function ProductList({
             </TableRow>
           </TableHeader>
           <TableBody>
-            {products.map((product: any) => (
+            {shown.map((product: any) => (
               <TableRow key={product.id} className="group hover:bg-surface/60 border-border/40 transition-colors">
                 <TableCell className="py-4 pl-6">
                   {/* Image - Transparan & Havada Süzülen Efekt */}
@@ -354,7 +369,7 @@ export function ProductList({
       {/* ── Footer ────────────────────────────────────────────────────────────── */}
       <div className="flex items-center justify-between px-4 sm:px-6 py-4 bg-surface-elevated/20 border-t border-border/40">
         <p className="text-[11px] text-muted-foreground font-medium tracking-wide">
-          <span className="text-gold font-bold">{products.length}</span> ürün gösteriliyor
+          <span className="text-gold font-bold">{shown.length}</span> ürün gösteriliyor
         </p>
         <div className="flex items-center gap-1.5">
           <button className="px-3 py-1.5 rounded-lg border border-border bg-surface-elevated/50 text-[11px] font-medium text-muted-foreground hover:text-gold hover:border-gold/30 transition-all disabled:opacity-50">
