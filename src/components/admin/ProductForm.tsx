@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Hash, Tag, Watch, Image as ImageIcon, Save, Send, AlignLeft, Loader2, Settings, Languages, SlidersHorizontal, Ruler } from "lucide-react";
+import { Hash, Tag, Watch, Image as ImageIcon, Save, Send, AlignLeft, Loader2, Settings, Languages, SlidersHorizontal } from "lucide-react";
 import { createProductServerFn, updateProductServerFn } from "@/lib/products-server";
 import { uploadProductImage } from "@/lib/storage";
 import { toast } from "sonner";
@@ -27,28 +27,7 @@ const collections = [
   "Rare Bags",
   "Jewellery",
   "Personalization",
-  "Clothing & Shoes",
-  "Accessories",
-  "Belts",
-  "Sunglasses",
-  "Bag Charms",
-  "Key Rings",
-  "Phone Cases & MagSafe",
-  "Wallets & Card Holders",
-  "Scarves",
-  "Straps & Volume Rings",
-];
-const NEW_COLLECTIONS = collections.slice(collections.indexOf("Clothing & Shoes"));
-const NON_WATCH = ["Rare Bags", "Jewellery", "Personalization", "Old Money", ...NEW_COLLECTIONS];
-
-/** Size lists. Each box cycles: empty (not shown) → in stock (black) → sold out (grey) → empty. */
-const SIZE_GROUPS: Array<{ key: string; title: string; sizes: string[]; for: string[] }> = [
-  { key: "shoes", title: "Ayakkabı (EU)", sizes: ["35","36","37","38","39","40","41","42","43","44","45","46"], for: ["Clothing & Shoes", "Old Money"] },
-  { key: "clothing", title: "Kıyafet", sizes: ["XS","S","M","L","XL","XXL"], for: ["Clothing & Shoes", "Old Money"] },
-  { key: "ring", title: "Yüzük", sizes: ["48","50","52","54","56","58","60"], for: ["Jewellery"] },
-  { key: "bracelet", title: "Bileklik (cm)", sizes: ["14","15","16","17","18","19","20","21","22","23"], for: ["Jewellery"] },
-  { key: "belt", title: "Kemer (cm)", sizes: ["75","80","85","90","95","100","105","110","115"], for: ["Belts", "Accessories"] },
-  { key: "strap", title: "Kayış", sizes: ["XS","S","M","L","XL"], for: ["Straps & Volume Rings", "Personalization"] },
+  "Old Money",
 ];
 
 const languages = [
@@ -105,7 +84,7 @@ export function ProductForm({ initialData, onSuccess }: ProductFormProps) {
   const [formData, setFormData] = useState({
     name: initialData?.name || "",
     sku: initialData?.sku || "",
-    collection: initialData?.collection === "Old Money" ? "Clothing & Shoes" : initialData?.collection || "",
+    collection: initialData?.collection || "",
     description: initialData?.description || "",
     price: initialData?.price || "",
     images: Array.from(new Set(initialData?.images || [] as string[])).slice(0, 10) as string[],
@@ -127,21 +106,10 @@ export function ProductForm({ initialData, onSuccess }: ProductFormProps) {
       type: initialData?.translations?.metadata?.type || "",
       material: initialData?.translations?.metadata?.material || "",
       color: initialData?.translations?.metadata?.color || "",
-      sizes: (initialData?.translations?.metadata?.sizes || undefined) as { in: string[]; out: string[] } | undefined,
     }
   });
-  const sizes = formData.metadata.sizes || { in: [], out: [] };
-  const cycleSize = (sz: string) => {
-    const inS = sizes.in.includes(sz);
-    const outS = sizes.out.includes(sz);
-    const next = {
-      in: inS ? sizes.in.filter((x) => x !== sz) : outS ? sizes.in : [...sizes.in, sz],
-      out: inS ? [...sizes.out, sz] : sizes.out.filter((x) => x !== sz),
-    };
-    setFormData({ ...formData, metadata: { ...formData.metadata, sizes: next.in.length || next.out.length ? next : undefined } });
-  };
 
-  const isWatchCollection = !!formData.collection && !NON_WATCH.includes(formData.collection);
+  const isWatchCollection = !["Rare Bags", "Jewellery", "Personalization", "Old Money"].includes(formData.collection);
 
   // --- Auto Translation ---
   const translateText = async (text: string, targetLang: string): Promise<string> => {
@@ -426,7 +394,6 @@ export function ProductForm({ initialData, onSuccess }: ProductFormProps) {
                 disabled={isSubmitting}
               />
             </div>
-            <p className="text-[11px] text-muted-foreground">Boş bırakılırsa sitede “Price on request” yazar.</p>
           </div>
 
           {/* Collection */}
@@ -451,7 +418,7 @@ export function ProductForm({ initialData, onSuccess }: ProductFormProps) {
                       value={c}
                       className="focus:bg-gold/10 focus:text-gold transition-colors cursor-pointer py-2.5"
                     >
-                      {c}{NEW_COLLECTIONS.includes(c) ? <span className="ml-2 rounded bg-gold/20 px-1.5 py-0.5 font-mono text-[9px] tracking-wider text-gold">YENİ</span> : null}
+                      {c}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -485,46 +452,6 @@ export function ProductForm({ initialData, onSuccess }: ProductFormProps) {
               dir={activeLang === 'ar' ? 'rtl' : 'ltr'}
             />
           </div>
-        </div>
-      </section>
-
-      {/* Section: Sizes */}
-      <section className="rounded-2xl glass shadow-soft animate-fade-up">
-        <SectionHeader step="Bedenler" title="Bedenler" hint="Sitede beden seçimi" icon={Ruler} />
-        <div className="space-y-3 p-4 sm:p-7">
-          <p className="text-xs leading-relaxed text-muted-foreground">
-            Bir kez dokun = <b className="text-foreground">stokta</b> (siyah). İki kez = <b className="text-foreground">stokta yok</b> (üstü çizili; müşteri gri görür, WhatsApp’tan sorar). Üç kez = gösterme. Beden girilmeyen üründe sitede beden satırı görünmez.
-          </p>
-          {[...SIZE_GROUPS].sort((a, b) => Number(b.for.includes(formData.collection)) - Number(a.for.includes(formData.collection))).map((g) => {
-            const active = g.for.includes(formData.collection) || g.sizes.some((x) => sizes.in.includes(x) || sizes.out.includes(x));
-            return (
-              <div key={g.key} className={`rounded-xl border p-3 ${active ? "border-gold/50" : "border-border opacity-60"}`}>
-                <div className="mb-2 text-xs font-semibold text-muted-foreground">{g.title}</div>
-                <div className="flex flex-wrap gap-1.5">
-                  {g.sizes.map((sz) => {
-                    const st = sizes.in.includes(sz) ? "in" : sizes.out.includes(sz) ? "out" : "";
-                    return (
-                      <button
-                        key={g.key + sz}
-                        type="button"
-                        onClick={() => cycleSize(sz)}
-                        className={`h-10 min-w-[48px] rounded-lg border px-2 font-mono text-sm transition-colors ${
-                          st === "in" ? "border-foreground bg-foreground text-background" : st === "out" ? "border-border bg-muted text-muted-foreground line-through" : "border-border bg-input/60 text-foreground"
-                        }`}
-                      >
-                        {sz}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            );
-          })}
-          {sizes.in.length || sizes.out.length ? (
-            <p className="text-xs text-muted-foreground">
-              Stokta: <b className="text-foreground">{sizes.in.join(", ") || "—"}</b> · Stokta yok: <b className="text-foreground">{sizes.out.join(", ") || "—"}</b>
-            </p>
-          ) : null}
         </div>
       </section>
 
