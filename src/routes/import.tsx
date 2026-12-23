@@ -32,7 +32,11 @@ function readPack(buf: ArrayBuffer): Record<string, Blob> {
   const out: Record<string, Blob> = {};
   let off = 4 + hl;
   for (const [name, len] of head) {
-    out[name] = new Blob([buf.slice(off, off + len)], { type: "image/png" });
+    const b = new Uint8Array(buf, off, Math.min(len, 12));
+    const isWebp = b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46 && b[8] === 0x57;
+    const isJpg = b[0] === 0xff && b[1] === 0xd8;
+    const type = isWebp ? "image/webp" : isJpg ? "image/jpeg" : "image/png";
+    out[name] = new Blob([buf.slice(off, off + len)], { type });
     off += len;
   }
   return out;
@@ -94,7 +98,8 @@ function ImportPage() {
     const cov = covers.current[it.cover];
     if (!cov) throw new Error("kapak yok");
     const urls: string[] = [];
-    urls.push(await uploadProductImage(new File([cov], "cover.png", { type: "image/png" })));
+    const ext = cov.type === "image/webp" ? "webp" : cov.type === "image/jpeg" ? "jpg" : "png";
+    urls.push(await uploadProductImage(new File([cov], `cover.${ext}`, { type: cov.type })));
     for (let i = 0; i < it.details.length; i++) {
       const f = await fetchFile(it.details[i], `d${i + 1}.jpg`);
       urls.push(await uploadProductImage(f));
