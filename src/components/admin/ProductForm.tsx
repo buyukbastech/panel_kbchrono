@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Hash, Tag, Watch, Image as ImageIcon, Save, Send, AlignLeft, Loader2, Settings, Languages, SlidersHorizontal, Ruler } from "lucide-react";
+import { Hash, Tag, Watch, Image as ImageIcon, Save, Send, AlignLeft, Loader2, Settings, Languages, SlidersHorizontal, Ruler, Package, Film } from "lucide-react";
+import { STOCK_OPTIONS } from "./stock";
 import { createProductServerFn, updateProductServerFn } from "@/lib/products-server";
 import { uploadProductImage } from "@/lib/storage";
 import { toast } from "sonner";
@@ -133,6 +134,8 @@ export function ProductForm({ initialData, onSuccess }: ProductFormProps) {
       ar: {}
     },
     metadata: {
+      // keep every other saved detail (stock, video…) when the form is saved
+      ...(initialData?.translations?.metadata || {}),
       model: initialData?.translations?.metadata?.model || "",
       concept: initialData?.translations?.metadata?.concept || "",
       range: initialData?.translations?.metadata?.range || "",
@@ -140,9 +143,13 @@ export function ProductForm({ initialData, onSuccess }: ProductFormProps) {
       material: initialData?.translations?.metadata?.material || "",
       color: initialData?.translations?.metadata?.color || "",
       sizes: (initialData?.translations?.metadata?.sizes || undefined) as { in: string[]; out: string[] } | undefined,
+      stock: (initialData?.translations?.metadata?.stock || undefined) as { status: string; qty?: number } | undefined,
+      video: (initialData?.translations?.metadata?.video || "") as string,
     }
   });
-  const sizes = formData.metadata.sizes || { in: [], out: [] };
+  const [videoUploading, setVideoUploading] = useState(false);
+  const setMeta = (patch: Record<string, any>) => setFormData((prev) => ({ ...prev, metadata: { ...prev.metadata, ...patch } }));
+  const sizes: { in: string[]; out: string[] } = formData.metadata.sizes || { in: [], out: [] };
   const cycleSize = (sz: string) => {
     const inS = sizes.in.includes(sz);
     const outS = sizes.out.includes(sz);
@@ -547,6 +554,41 @@ export function ProductForm({ initialData, onSuccess }: ProductFormProps) {
         </div>
       </section>
 
+      {/* Section: Stock */}
+      <section className="rounded-2xl glass shadow-soft animate-fade-up">
+        <SectionHeader step="Stok" title="Stok Durumu" hint="Ürün nerede, kaç adet" icon={Package} />
+        <div className="space-y-3 p-4 sm:p-7">
+          <div className="flex flex-wrap gap-2">
+            {STOCK_OPTIONS.map((o) => {
+              const on = formData.metadata.stock?.status === o.key;
+              return (
+                <button
+                  key={o.key}
+                  type="button"
+                  onClick={() => setMeta({ stock: on ? undefined : { status: o.key, qty: o.key === "dubai" || o.key === "istanbul" ? formData.metadata.stock?.qty || 1 : undefined } })}
+                  className={`h-10 rounded-xl border px-4 text-sm font-medium transition-colors ${on ? o.on : "border-border bg-input/60 text-muted-foreground hover:text-foreground"}`}
+                >
+                  {o.label}
+                </button>
+              );
+            })}
+          </div>
+          {formData.metadata.stock && (formData.metadata.stock.status === "dubai" || formData.metadata.stock.status === "istanbul") ? (
+            <div className="flex items-center gap-3">
+              <label className="text-xs text-muted-foreground">Adet</label>
+              <input
+                type="number"
+                min={1}
+                value={formData.metadata.stock.qty || 1}
+                onChange={(e) => setMeta({ stock: { ...formData.metadata.stock!, qty: Math.max(1, Number(e.target.value) || 1) } })}
+                className="w-24 rounded-xl border border-border bg-input/60 px-3 py-2 text-sm"
+              />
+            </div>
+          ) : null}
+          <p className="text-xs text-muted-foreground">Seçilmezse durum boş kalır. Ürün listesinden de tek dokunuşla değiştirilebilir.</p>
+        </div>
+      </section>
+
       {/* Section: Filtering & Classification */}
       {isWatchCollection && (
         <section 
@@ -821,6 +863,59 @@ export function ProductForm({ initialData, onSuccess }: ProductFormProps) {
               setFormData(prev => ({ ...prev, images: existingUrls }));
             }} 
           />
+        </div>
+      </section>
+
+      {/* Section: Video */}
+      <section className="rounded-2xl glass shadow-soft animate-fade-up">
+        <SectionHeader step="Video" title="Ürün Videosu" hint="Sitede ürün sayfasında oynar" icon={Film} />
+        <div className="space-y-3 p-4 sm:p-7">
+          <input
+            type="url"
+            value={formData.metadata.video || ""}
+            onChange={(e) => setMeta({ video: e.target.value.trim() })}
+            placeholder="Instagram / TikTok / YouTube linki yapıştırın"
+            className="w-full rounded-xl border border-border bg-input/60 px-4 py-3 text-sm text-foreground focus:border-gold/60 focus:outline-none"
+            disabled={isSubmitting || videoUploading}
+          />
+          <div className="flex flex-wrap items-center gap-3">
+            <label className={`inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl border border-gold/40 px-4 text-sm text-gold hover:bg-gold/10 ${videoUploading ? "opacity-60" : ""}`}>
+              {videoUploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Film className="h-4 w-4" />}
+              {videoUploading ? "Yükleniyor…" : "Video dosyası yükle"}
+              <input
+                type="file"
+                accept="video/*"
+                className="hidden"
+                disabled={videoUploading}
+                onChange={async (e) => {
+                  const f = e.target.files?.[0];
+                  if (!f) return;
+                  if (f.size > 50 * 1024 * 1024) { toast.error("Video en fazla 50 MB olabilir."); return; }
+                  setVideoUploading(true);
+                  try {
+                    const url = await uploadProductImage(f);
+                    setMeta({ video: url });
+                    toast.success("Video yüklendi. Kaydetmeyi unutmayın.");
+                  } catch (err: any) {
+                    toast.error("Video yüklenemedi: " + (err?.message || ""));
+                  } finally {
+                    setVideoUploading(false);
+                    e.target.value = "";
+                  }
+                }}
+              />
+            </label>
+            {formData.metadata.video ? (
+              <button type="button" onClick={() => setMeta({ video: "" })} className="text-xs text-muted-foreground hover:text-destructive">
+                Videoyu kaldır
+              </button>
+            ) : null}
+          </div>
+          {formData.metadata.video && /\.(mp4|webm|mov|m4v)(\?|$)/i.test(formData.metadata.video) ? (
+            <video src={formData.metadata.video} controls muted playsInline className="max-h-64 rounded-xl border border-border" />
+          ) : formData.metadata.video ? (
+            <p className="truncate text-xs text-muted-foreground">Link: {formData.metadata.video}</p>
+          ) : null}
         </div>
       </section>
 

@@ -8,7 +8,9 @@ import {
   LogOut,
   Plus,
   Archive,
-  Menu
+  Menu,
+  ClipboardCheck,
+  ReceiptText,
 } from "lucide-react";
 import {
   Sheet,
@@ -44,6 +46,8 @@ function SidebarContent({ archiveCount, onItemClick }: { archiveCount: number | 
         { icon: LayoutDashboard, label: "Genel Bakış", to: "/" },
         { icon: Watch, label: "Ürünler", to: "/products", hasAction: true },
         { icon: Archive, label: "Arşiv", to: "/archive", badge: archiveCount?.toString() },
+        { icon: ClipboardCheck, label: "Kontrol Listesi", to: "/checks" },
+        { icon: ReceiptText, label: "Siparişler", to: "/orders" },
       ],
     },
     {

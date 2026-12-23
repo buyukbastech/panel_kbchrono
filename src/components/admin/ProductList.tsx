@@ -7,12 +7,15 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Edit2, Trash2, Rocket, RefreshCw, X, Loader2 } from "lucide-react";
+import { Edit2, Trash2, Rocket, RefreshCw, X, Loader2, Copy, Package } from "lucide-react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { STOCK_OPTIONS, stockLabel } from "./stock";
 
 import { useEffect, useState } from "react";
 import {
   deleteProductServerFn,
   getProductsServerFn,
+  patchProductMetadataServerFn,
   updateProductStatusServerFn,
 } from "@/lib/products-server";
 import { toast } from "sonner";
@@ -40,6 +43,40 @@ function StatusBadge({ status }: { status: string }) {
   );
 }
 
+// ─── Stock pill: shows where the piece is; one tap changes it ─────────────────
+function StockPill({ product, onChange }: { product: any; onChange: (id: string, stock: any) => void }) {
+  const st = product.translations?.metadata?.stock;
+  const lbl = stockLabel(st);
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button
+          type="button"
+          title="Stok durumu"
+          className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold whitespace-nowrap ${lbl ? lbl.cls : "border-dashed border-border text-muted-foreground/70 hover:text-foreground"}`}
+        >
+          <Package className="h-3 w-3" />
+          {lbl ? lbl.text : "Stok"}
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start">
+        {STOCK_OPTIONS.map((o) => (
+          <DropdownMenuItem key={o.key} onClick={() => onChange(product.id, { status: o.key, qty: o.key === "dubai" || o.key === "istanbul" ? st?.qty || 1 : undefined })}>
+            {o.label}
+          </DropdownMenuItem>
+        ))}
+        {(st?.status === "dubai" || st?.status === "istanbul") ? (
+          <>
+            <DropdownMenuItem onClick={() => onChange(product.id, { ...st, qty: (st.qty || 1) + 1 })}>Adet +1 ({(st.qty || 1) + 1})</DropdownMenuItem>
+            {(st.qty || 1) > 1 ? <DropdownMenuItem onClick={() => onChange(product.id, { ...st, qty: (st.qty || 1) - 1 })}>Adet −1 ({(st.qty || 1) - 1})</DropdownMenuItem> : null}
+          </>
+        ) : null}
+        {st ? <DropdownMenuItem onClick={() => onChange(product.id, undefined)}>Durumu temizle</DropdownMenuItem> : null}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
 // ─── Action buttons helper ────────────────────────────────────────────────────
 function ActionButtons({
   product,
@@ -47,6 +84,7 @@ function ActionButtons({
   onEdit,
   onStatusUpdate,
   onDelete,
+  onCopy,
   compact = false,
 }: {
   product: any;
@@ -54,6 +92,7 @@ function ActionButtons({
   onEdit: () => void;
   onStatusUpdate: (id: string, status: string) => void;
   onDelete: (id: string) => void;
+  onCopy?: () => void;
   compact?: boolean;
 }) {
   const btnBase = compact
@@ -73,6 +112,15 @@ function ActionButtons({
 
       {view === "products" ? (
         <>
+          {onCopy && (
+            <button
+              onClick={onCopy}
+              className={`${btnBase} bg-surface-elevated/60 hover:bg-gold/15 text-muted-foreground hover:text-gold border border-border/40 hover:border-gold/30`}
+              title="Kopyala (aynı modelin başka rengi için)"
+            >
+              <Copy className="h-3.5 w-3.5" />
+            </button>
+          )}
           {product.status === "taslak" && (
             <button
               onClick={() => onStatusUpdate(product.id, "yayinda")}
@@ -120,12 +168,16 @@ function ProductCard({
   onEdit,
   onStatusUpdate,
   onDelete,
+  onCopy,
+  onStock,
 }: {
   product: any;
   view: "products" | "archive";
   onEdit: () => void;
   onStatusUpdate: (id: string, status: string) => void;
   onDelete: (id: string) => void;
+  onCopy?: () => void;
+  onStock: (id: string, stock: any) => void;
 }) {
   return (
     <div className="flex items-start gap-3 p-4 border-b border-border/40 last:border-0 hover:bg-surface/40 transition-colors">
@@ -147,7 +199,10 @@ function ProductCard({
             <p className="text-[13px] font-semibold text-foreground tracking-tight truncate">{product.name}</p>
             <p className="text-[11px] font-mono text-muted-foreground mt-0.5">{product.sku}</p>
           </div>
-          <StatusBadge status={product.status} />
+          <div className="flex flex-col items-end gap-1.5">
+            <StatusBadge status={product.status} />
+            {view === "products" ? <StockPill product={product} onChange={onStock} /> : null}
+          </div>
         </div>
 
         <div className="flex items-center justify-between mt-2.5">
@@ -167,6 +222,7 @@ function ProductCard({
             onEdit={onEdit}
             onStatusUpdate={onStatusUpdate}
             onDelete={onDelete}
+            onCopy={onCopy}
             compact
           />
         </div>
@@ -189,7 +245,23 @@ export function ProductList({
   const [isLoading, setIsLoading] = useState(true);
   const [editingProduct, setEditingProduct] = useState<any>(null);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(() => new URLSearchParams(window.location.search).get("q") || "");
+  const [copyFrom, setCopyFrom] = useState<any>(null);
+
+  const handleStock = async (id: string, stock: any) => {
+    setProducts((prev) => prev.map((p) => (p.id === id ? { ...p, translations: { ...(p.translations || {}), metadata: { ...(p.translations?.metadata || {}), stock } } } : p)));
+    const r = await patchProductMetadataServerFn(id, { stock });
+    if (r.success) toast.success("Stok durumu kaydedildi.");
+    else { toast.error("Kaydedilemedi: " + r.error); fetchProducts(); }
+  };
+
+  const openCopy = (product: any) => {
+    const { id, created_at, updated_at, slug, image, views_count, ...rest } = product;
+    const meta = { ...(product.translations?.metadata || {}) };
+    delete meta.stock;
+    delete meta.video;
+    setCopyFrom({ ...rest, images: [], status: "taslak", translations: { ...(product.translations || {}), metadata: meta } });
+  };
 
   const fetchProducts = async () => {
     try {
@@ -305,6 +377,8 @@ export function ProductList({
             onEdit={() => openEdit(product)}
             onStatusUpdate={handleStatusUpdate}
             onDelete={handleDelete}
+            onCopy={() => openCopy(product)}
+            onStock={handleStock}
           />
         ))}
       </div>
@@ -348,7 +422,12 @@ export function ProductList({
                   <p className="text-[12px] text-muted-foreground/80 line-clamp-1 italic">{product.description}</p>
                 </TableCell>
                 <TableCell className="py-4 text-[13px] text-muted-foreground">{product.collection}</TableCell>
-                <TableCell className="py-4"><StatusBadge status={product.status} /></TableCell>
+                <TableCell className="py-4">
+                  <div className="flex flex-col items-start gap-1.5">
+                    <StatusBadge status={product.status} />
+                    {view === "products" ? <StockPill product={product} onChange={handleStock} /> : null}
+                  </div>
+                </TableCell>
                 <TableCell className="py-4 text-[13px] font-medium text-foreground">
                   {product.price ? (() => {
                     const clean = product.price.replace(/[₺$\s.]/g, '');
@@ -365,6 +444,7 @@ export function ProductList({
                       onEdit={() => openEdit(product)}
                       onStatusUpdate={handleStatusUpdate}
                       onDelete={handleDelete}
+                      onCopy={() => openCopy(product)}
                     />
                   </div>
                 </TableCell>
@@ -416,6 +496,38 @@ export function ProductList({
                   fetchProducts();
                 }}
               />
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* ── Copy Modal: new product pre-filled from an existing one ───────────── */}
+      <Dialog open={!!copyFrom} onOpenChange={(o) => !o && setCopyFrom(null)}>
+        <DialogContent className="max-w-4xl p-0 bg-transparent border-none shadow-none focus:outline-none [&>button:last-child]:hidden">
+          <div className="w-full max-h-[90vh] overflow-y-auto rounded-3xl glass-strong border border-border/40 custom-scrollbar animate-in zoom-in-95 duration-200">
+            <div className="sticky top-0 z-20 p-4 sm:p-6 bg-surface/80 backdrop-blur-xl border-b border-border/40 flex items-center justify-between">
+              <div>
+                <DialogTitle className="font-display text-xl sm:text-2xl font-semibold">Ürünü Kopyala</DialogTitle>
+                <DialogDescription className="text-muted-foreground mt-1 text-[13px]">
+                  Bilgiler kopyalandı. Sadece adı/rengi, fiyatı ve fotoğrafları değiştirip kaydedin.
+                </DialogDescription>
+              </div>
+              <DialogClose className="h-9 w-9 flex items-center justify-center rounded-full border border-gold/20 bg-gold/10 text-gold hover:bg-gold hover:text-primary-foreground transition-all shadow-gold-glow-soft">
+                <X className="h-5 w-5" strokeWidth={2.5} />
+              </DialogClose>
+            </div>
+            <div className="p-4 sm:p-8">
+              {copyFrom ? (
+                <ProductForm
+                  key={"copy-" + (copyFrom.sku || copyFrom.name)}
+                  initialData={copyFrom}
+                  onSuccess={() => {
+                    setCopyFrom(null);
+                    fetchProducts();
+                    onRefresh?.();
+                  }}
+                />
+              ) : null}
             </div>
           </div>
         </DialogContent>

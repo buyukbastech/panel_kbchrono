@@ -24,7 +24,10 @@ function DashboardOverview() {
     draft: 0,
     archive: 0,
     topProducts: [] as any[],
-    chartData: [] as any[]
+    chartData: [] as any[],
+    weekNew: [] as any[],
+    waTotal: 0,
+    viewTotal: 0,
   });
   const [loading, setLoading] = useState(true);
 
@@ -39,10 +42,16 @@ function DashboardOverview() {
           const draft = data.filter(p => p.status === 'taslak').length;
           const archive = data.filter(p => p.status === 'arsiv').length;
           
-          // Get top 5 most viewed
-          const topProducts = [...data]
+          // Top 10 most viewed (site counts every product page visit)
+          const live = data.filter(p => p.status !== 'arsiv');
+          const topProducts = [...live]
+            .filter(p => (p.views_count || 0) > 0)
             .sort((a, b) => (b.views_count || 0) - (a.views_count || 0))
-            .slice(0, 5);
+            .slice(0, 10);
+          const weekAgo = Date.now() - 7 * 24 * 3600 * 1000;
+          const weekNew = live.filter(p => p.created_at && new Date(p.created_at).getTime() >= weekAgo);
+          const waTotal = live.reduce((n, p) => n + (Number(p.translations?.metadata?.wa_clicks) || 0), 0);
+          const viewTotal = live.reduce((n, p) => n + (p.views_count || 0), 0);
 
           // Pie chart data
           const chartData = [
@@ -51,7 +60,7 @@ function DashboardOverview() {
             { name: 'Arşiv', value: archive, color: '#94a3b8' },
           ].filter(item => item.value > 0);
 
-          setStats({ total, active, draft, archive, topProducts, chartData });
+          setStats({ total, active, draft, archive, topProducts, chartData, weekNew, waTotal, viewTotal });
         }
       } catch (err) {
         console.error("Stats fetch error:", err);
@@ -127,8 +136,10 @@ function DashboardOverview() {
             <div className="lg:col-span-2 rounded-3xl glass-strong border border-border p-8 flex flex-col">
               <div className="flex items-center justify-between mb-8">
                 <div>
-                  <h3 className="font-display text-xl font-semibold text-foreground">Popüler Ürünler</h3>
-                  <p className="text-sm text-muted-foreground mt-1">En çok incelenen saatler ve performansları.</p>
+                  <h3 className="font-display text-xl font-semibold text-foreground">En Çok Bakılan 10 Ürün</h3>
+                  <p className="text-sm text-muted-foreground mt-1">
+                    Sitede toplam <b className="text-foreground">{stats.viewTotal}</b> ürün görüntüleme · ürün sayfasından <b className="text-foreground">{stats.waTotal}</b> WhatsApp tıklaması
+                  </p>
                 </div>
                 <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-gold/10 border border-gold/20 text-gold text-[10px] uppercase tracking-wider font-bold">
                   CANLI TAKİP
@@ -149,7 +160,7 @@ function DashboardOverview() {
                 ) : stats.topProducts.length === 0 ? (
                   <div className="flex flex-col items-center justify-center py-10 opacity-50">
                     <Watch className="h-12 w-12 text-muted-foreground mb-4" />
-                    <p className="text-sm">Henüz veri bulunamadı.</p>
+                    <p className="text-sm">Henüz veri yok. Site ziyaretleri geldikçe burada görünecek.</p>
                   </div>
                 ) : (
                   stats.topProducts.map((p: any, idx: number) => (
@@ -169,16 +180,29 @@ function DashboardOverview() {
                           <TrendingUp className="h-4 w-4" />
                           <span className="text-lg font-display font-bold tracking-tight">{p.views_count || 0}</span>
                         </div>
-                        <span className="text-[10px] uppercase tracking-widest text-muted-foreground font-medium">Toplam İzlenme</span>
+                        <span className="text-[10px] uppercase tracking-widest text-muted-foreground font-medium">
+                          görüntüleme{p.translations?.metadata?.wa_clicks ? ` · ${p.translations.metadata.wa_clicks} WhatsApp` : ""}
+                        </span>
                       </div>
                     </div>
                   ))
                 )}
               </div>
               
-              <button className="mt-8 pt-6 border-t border-border/40 text-sm text-gold font-medium hover:text-gold-light transition-colors flex items-center gap-2">
-                Tüm Verileri Görüntüle <TrendingUp className="h-4 w-4" />
-              </button>
+              <div className="mt-8 pt-6 border-t border-border/40">
+                <h4 className="font-display text-lg font-semibold text-foreground">Bu Hafta Eklenenler <span className="text-gold">· {stats.weekNew.length}</span></h4>
+                <div className="mt-4 flex gap-3 overflow-x-auto pb-2">
+                  {stats.weekNew.slice(0, 24).map((p: any) => (
+                    <div key={p.id} className="w-24 shrink-0 text-center">
+                      <div className="h-24 w-24 rounded-xl border border-border bg-white/95 p-1.5">
+                        <img src={p.image} alt="" className="h-full w-full object-contain" />
+                      </div>
+                      <p className="mt-1.5 line-clamp-2 text-[10.5px] text-muted-foreground">{p.name}</p>
+                    </div>
+                  ))}
+                  {!loading && stats.weekNew.length === 0 ? <p className="text-sm text-muted-foreground">Bu hafta yeni ürün eklenmedi.</p> : null}
+                </div>
+              </div>
 
               <div className="mt-10 h-[200px] w-full">
                 <ResponsiveContainer width="100%" height="100%">

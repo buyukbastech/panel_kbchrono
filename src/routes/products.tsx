@@ -35,6 +35,7 @@ export const Route = createFileRoute("/products")({
   validateSearch: (search: Record<string, unknown>) => {
     return {
       new: (search.new as string) === "true",
+      ...(typeof search.q === "string" && search.q ? { q: search.q as string } : {}),
     };
   },
 });

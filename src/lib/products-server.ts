@@ -164,3 +164,53 @@ export const deleteProductServerFn = async (input: { data: { id: string } }) => 
   }
 };
 
+
+// ─── Small metadata updates (stock status etc.) without opening the form ─────
+export const patchProductMetadataServerFn = async (id: string, patch: Record<string, any>) => {
+  try {
+    const { data: cur, error: e1 } = await supabase.from('products').select('translations').eq('id', id).single();
+    if (e1) throw e1;
+    const tr = (cur?.translations || {}) as any;
+    const next = { ...tr, metadata: { ...(tr.metadata || {}), ...patch } };
+    const { error } = await supabase.from('products').update({ translations: next }).eq('id', id);
+    if (error) throw error;
+    return { success: true, translations: next };
+  } catch (error: any) {
+    console.error("Error patching metadata:", error);
+    return { success: false, error: error.message };
+  }
+};
+
+// ─── Orders (WhatsApp sales book) — own table, visible only to signed-in panel users ─
+export type OrderStatus = 'kapora' | 'yolda' | 'teslim' | 'iptal';
+export interface Order {
+  id?: string;
+  created_at?: string;
+  customer: string;
+  phone?: string;
+  city?: string;
+  product_id?: string | null;
+  product_name?: string;
+  price?: string;
+  deposit?: string;
+  status: OrderStatus;
+  note?: string;
+}
+
+export const listOrdersServerFn = async () => {
+  const { data, error } = await supabase.from('orders').select('*').order('created_at', { ascending: false });
+  if (error) return { success: false as const, error: error.message, missingTable: /orders|relation|schema cache/i.test(error.message) };
+  return { success: true as const, data: (data || []) as Order[] };
+};
+
+export const saveOrderServerFn = async (order: Order) => {
+  const { id, created_at, ...row } = order;
+  const q = id ? supabase.from('orders').update(row).eq('id', id) : supabase.from('orders').insert([row]);
+  const { error } = await q;
+  return error ? { success: false, error: error.message } : { success: true };
+};
+
+export const deleteOrderServerFn = async (id: string) => {
+  const { error } = await supabase.from('orders').delete().eq('id', id);
+  return error ? { success: false, error: error.message } : { success: true };
+};
