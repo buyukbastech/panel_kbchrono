@@ -869,7 +869,7 @@ export function ProductForm({ initialData, onSuccess }: ProductFormProps) {
       </section>
 
       {/* Section: Video */}
-      {preview && <section className="rounded-2xl glass shadow-soft animate-fade-up">
+      {<section className="rounded-2xl glass shadow-soft animate-fade-up">
         <SectionHeader step="Video" title="Ürün Videosu" hint="Sitede ürün sayfasında oynar" icon={Film} />
         <div className="space-y-3 p-4 sm:p-7">
           <input
