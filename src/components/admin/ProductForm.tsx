@@ -3,7 +3,7 @@ import { Hash, Tag, Watch, Image as ImageIcon, Save, Send, AlignLeft, Loader2, S
 import { createProductServerFn, updateProductServerFn } from "@/lib/products-server";
 import { uploadProductImage } from "@/lib/storage";
 import { toast } from "sonner";
-import { ImageDropzone } from "./ImageDropzone";
+import { ImageDropzone, type ImageItem } from "./ImageDropzone";
 import {
   Select,
   SelectContent,
@@ -113,6 +113,7 @@ export function ProductForm({ initialData, onSuccess }: ProductFormProps) {
   const [isTranslating, setIsTranslating] = useState(false);
   const [activeLang, setActiveLang] = useState('tr');
   const [imageFiles, setImageFiles] = useState<File[]>([]);
+  const [imageOrder, setImageOrder] = useState<ImageItem[] | null>(null);
   const [formData, setFormData] = useState({
     name: initialData?.name || "",
     sku: initialData?.sku || "",
@@ -255,7 +256,14 @@ export function ProductForm({ initialData, onSuccess }: ProductFormProps) {
 
       // 2. Upload images if there are any
       let uploadedUrls: string[] = [];
-      if (imageFiles.length > 0) {
+      let orderedImages: string[] | null = null;
+      if (imageOrder) {
+        // keep the order shown in the gallery (the first photo is the cover)
+        if (imageOrder.some(it => "file" in it)) toast.info("Görseller yükleniyor...");
+        orderedImages = await Promise.all(
+          imageOrder.map(it => ("file" in it ? uploadProductImage(it.file) : Promise.resolve(it.url)))
+        );
+      } else if (imageFiles.length > 0) {
         toast.info("Görseller yükleniyor...");
         uploadedUrls = await Promise.all(
           imageFiles.map(file => uploadProductImage(file))
@@ -279,7 +287,7 @@ export function ProductForm({ initialData, onSuccess }: ProductFormProps) {
               description: formData.description,
               price: formData.price,
               sku: formData.sku,
-              images: ([...formData.images, ...uploadedUrls] as string[]).slice(0, 10),
+              images: (orderedImages ?? ([...formData.images, ...uploadedUrls] as string[])).slice(0, 10),
               movement: formData.movement,
               case_material: formData.case_material,
               case_size: formData.case_size,
@@ -299,7 +307,7 @@ export function ProductForm({ initialData, onSuccess }: ProductFormProps) {
             description: formData.description,
             price: formData.price,
             sku: formData.sku,
-            images: uploadedUrls.slice(0, 10),
+            images: (orderedImages ?? uploadedUrls).slice(0, 10),
             movement: formData.movement,
             case_material: formData.case_material,
             case_size: formData.case_size,
@@ -807,8 +815,9 @@ export function ProductForm({ initialData, onSuccess }: ProductFormProps) {
         <div className="px-4 sm:px-7 py-6 sm:py-7">
           <ImageDropzone 
             value={formData.images}
-            onChange={(newFiles, existingUrls) => {
+            onChange={(newFiles, existingUrls, order) => {
               setImageFiles(newFiles);
+              setImageOrder(order ?? null);
               setFormData(prev => ({ ...prev, images: existingUrls }));
             }} 
           />

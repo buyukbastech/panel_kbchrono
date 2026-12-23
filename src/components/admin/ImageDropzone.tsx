@@ -3,12 +3,15 @@ import { ImagePlus, UploadCloud, X, Star, Cloud, Wand2, Loader2 } from "lucide-r
 import { toast } from "sonner";
 import { processImageWithAIVision } from "@/lib/ai-vision";
 
-type Preview = { id: string; url: string; name: string; size: number };
+type Preview = { id: string; url: string; name: string; size: number; file?: File };
+export type ImageItem = { url: string } | { file: File };
 
 interface ImageDropzoneProps {
-  onChange?: (newFiles: File[], existingUrls: string[]) => void;
+  onChange?: (newFiles: File[], existingUrls: string[], order?: ImageItem[]) => void;
   value?: string[];
 }
+
+const orderOf = (ps: Preview[]): ImageItem[] => ps.map((p) => (p.file ? { file: p.file } : { url: p.url }));
 
 export function ImageDropzone({ onChange, value = [] }: ImageDropzoneProps) {
   const [previews, setPreviews] = useState<Preview[]>([]);
@@ -76,6 +79,7 @@ export function ImageDropzone({ onChange, value = [] }: ImageDropzoneProps) {
         url: URL.createObjectURL(f),
         name: f.name,
         size: f.size,
+        file: f,
       }));
       
       const updatedPreviews = [...previews, ...nextPreviews];
@@ -88,7 +92,7 @@ export function ImageDropzone({ onChange, value = [] }: ImageDropzoneProps) {
         .filter(p => !p.url.startsWith('blob:'))
         .map(p => p.url);
         
-      onChange?.(updatedFiles, existingUrls);
+      onChange?.(updatedFiles, existingUrls, orderOf(updatedPreviews));
       
       if (hasFirstImage) {
         toast.success("Kapak fotoğrafı AI Vision ile işlendi, diğer görseller orijinal haliyle eklendi.");
@@ -136,7 +140,18 @@ export function ImageDropzone({ onChange, value = [] }: ImageDropzoneProps) {
       .filter(p => !p.url.startsWith('blob:'))
       .map(p => p.url);
       
-    onChange?.(newFiles, existingUrls);
+    onChange?.(newFiles, existingUrls, orderOf(newPreviews));
+  };
+
+  // move a photo to the front: the first photo is the cover
+  const makeCover = (id: string) => {
+    const idx = previews.findIndex((p) => p.id === id);
+    if (idx <= 0) return;
+    const next = [previews[idx], ...previews.filter((p) => p.id !== id)];
+    setPreviews(next);
+    const existingUrls = next.filter(p => !p.url.startsWith('blob:')).map(p => p.url);
+    onChange?.(files, existingUrls, orderOf(next));
+    toast.success("Kapak fotoğrafı değiştirildi. Kaydetmeyi unutmayın.");
   };
 
   const fmt = (b: number) =>
@@ -285,6 +300,20 @@ export function ImageDropzone({ onChange, value = [] }: ImageDropzoneProps) {
                       />
                       Kapak
                     </span>
+                  )}
+                  {i !== 0 && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        makeCover(p.id);
+                      }}
+                      className="absolute left-3.5 top-3.5 flex items-center gap-1 rounded-full glass-strong px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-foreground hover:text-gold transition-colors"
+                      aria-label="Kapak yap"
+                    >
+                      <Star className="h-2.5 w-2.5" strokeWidth={2} />
+                      Kapak yap
+                    </button>
                   )}
                   <button
                     type="button"
