@@ -45,7 +45,9 @@ function DashboardOverview() {
           const archive = data.filter(p => p.status === 'arsiv').length;
           
           // Top 10 most viewed (site counts every product page visit)
-          const live = data.filter(p => p.status !== 'arsiv');
+          const live = data
+            .filter(p => p.status !== 'arsiv')
+            .map(p => ({ ...p, views_count: Number(p.views_count || p.translations?.metadata?.views || 0) }));
           const topProducts = [...live]
             .filter(p => (p.views_count || 0) > 0)
             .sort((a, b) => (b.views_count || 0) - (a.views_count || 0))
