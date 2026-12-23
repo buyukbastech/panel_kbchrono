@@ -100,10 +100,10 @@ function ImportPage() {
     const urls: string[] = [];
     const ext = cov.type === "image/webp" ? "webp" : cov.type === "image/jpeg" ? "jpg" : "png";
     urls.push(await uploadProductImage(new File([cov], `cover.${ext}`, { type: cov.type })));
-    for (let i = 0; i < it.details.length; i++) {
-      const f = await fetchFile(it.details[i], `d${i + 1}.jpg`);
-      urls.push(await uploadProductImage(f));
-    }
+    const det = await Promise.all(
+      it.details.map(async (u, i) => uploadProductImage(await fetchFile(u, `d${i + 1}.jpg`)))
+    );
+    urls.push(...det);
     const res = await createProductServerFn({
       data: {
         name: it.name,
@@ -128,7 +128,7 @@ function ImportPage() {
     const g = ((window as any).__kbImport = { ...(window as any).__kbImport, running: true, failedKeys: [] as string[] });
     let idx = 0;
     await Promise.all(
-      Array.from({ length: 3 }, async () => {
+      Array.from({ length: 6 }, async () => {
         while (idx < queue.length) {
           const it = queue[idx++];
           try {
