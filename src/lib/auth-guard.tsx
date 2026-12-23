@@ -4,6 +4,7 @@ import { redirect } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { supabase } from "./supabase";
 
+const AUTO_LOGOUT_ENABLED = false;
 const INACTIVITY_TIMEOUT = 30 * 60 * 1000;  // 30 dakika
 const WARNING_BEFORE    =  2 * 60 * 1000;   // son 2 dakikada uyar
 
@@ -80,6 +81,9 @@ export function useInactivityLogout() {
 
   // ── Event listeners ────────────────────────────────────────────────────────
   useEffect(() => {
+    // Owner request (Dec 2026): no automatic sign-out after inactivity;
+    // the session stays open until "Çıkış Yap" is pressed.
+    if (!AUTO_LOGOUT_ENABLED) return;
     const events = [
       "mousemove", "mousedown", "keydown",
       "touchstart", "scroll", "click", "visibilitychange",
