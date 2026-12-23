@@ -13,7 +13,7 @@ export const Route = createFileRoute("/pricing")({
 });
 
 type P = { id: string; name: string; price: string | null; image: string | null; images: string[] | null; collection: string | null; status: string };
-type Group = { key: string; title: string; collection: string; items: P[] };
+type Group = { key: string; title: string; collection: string; items: (P & { variant: string })[] };
 
 const COLS: Array<[string, string]> = [
   ["", "Hepsi"],
@@ -51,11 +51,12 @@ function PricingPage() {
     const m = new Map<string, Group>();
     for (const p of all) {
       const c = p.collection || "";
-      const { key, title } = modelGroupKey(p.name, c);
+      const { key, title, variant } = modelGroupKey(p.name, c);
       const g = m.get(key) || { key, title, collection: c, items: [] };
-      g.items.push(p);
+      g.items.push({ ...p, variant });
       m.set(key, g);
     }
+    for (const g of m.values()) g.items.sort((a, b) => a.variant.localeCompare(b.variant));
     return [...m.values()].sort((a, b) => b.items.length - a.items.length || a.title.localeCompare(b.title));
   }, [all]);
 
@@ -71,17 +72,18 @@ function PricingPage() {
 
   const setLocal = (ids: string[], patch: Partial<P>) => setAll((cur) => cur.map((p) => (ids.includes(p.id) ? { ...p, ...patch } : p)));
 
-  const savePrice = async (g: Group, value: string) => {
+  const savePrice = async (g: Group, value: string, only?: P) => {
     const n = num(value);
     if (!n) return toast.error("Fiyatı rakamla yazın");
-    const ids = g.items.map((i) => i.id);
-    const before = g.items.map((i) => [i.id, i.price] as const);
+    const items = only ? [only] : g.items;
+    const ids = items.map((i) => i.id);
+    const before = items.map((i) => [i.id, i.price] as const);
     setBusy(g.key);
     const r = await updateProductsServerFn(ids, { price: fmt(n) });
     setBusy(null);
     if (!r.success) return toast.error("Kaydedilemedi: " + r.error);
     setLocal(ids, { price: fmt(n) });
-    toast.success(`${g.title} · ${ids.length} ürün → ${fmt(n)}`, {
+    toast.success(`${only ? only.name : g.title} · ${ids.length} ürün → ${fmt(n)}`, {
       action: {
         label: "Geri al",
         onClick: async () => {
@@ -141,10 +143,10 @@ function PricingPage() {
         <div className="rounded-2xl border border-border p-10 text-center text-muted-foreground">Bu filtrede taslak yok.</div>
       ) : (
         <>
-          <div className="mb-3 text-xs text-muted-foreground">{list.length} model · {list.reduce((a, g) => a + g.items.length, 0)} ürün · fiyatı yazıp Enter’a basın, tüm renklerine işlenir</div>
+          <div className="mb-3 text-xs text-muted-foreground">{list.length} model · {list.reduce((a, g) => a + g.items.length, 0)} ürün · üstteki kutu: bütün renklere aynı fiyat · alttaki satırlar: tek tek fiyat · Enter ile kaydedilir</div>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 2xl:grid-cols-3">
             {list.slice(0, limit).map((g) => (
-              <GroupCard key={g.key} g={g} busy={busy === g.key} onPrice={(v) => savePrice(g, v)} onPublish={() => publish(g)} />
+              <GroupCard key={g.key} g={g} busy={busy === g.key} onPrice={(v, only) => savePrice(g, v, only)} onPublish={() => publish(g)} />
             ))}
           </div>
           {list.length > limit ? (
@@ -158,77 +160,83 @@ function PricingPage() {
   );
 }
 
-function GroupCard({ g, busy, onPrice, onPublish }: { g: Group; busy: boolean; onPrice: (v: string) => void; onPublish: () => void }) {
+function GroupCard({ g, busy, onPrice, onPublish }: { g: Group; busy: boolean; onPrice: (v: string, only?: P) => void; onPublish: () => void }) {
   const prices = [...new Set(g.items.filter(hasPrice).map((i) => num(i.price || "")))];
   const allPriced = g.items.every(hasPrice);
   const [val, setVal] = useState(prices.length === 1 && allPriced ? prices[0].toLocaleString("de-DE") : "");
   const [sel, setSel] = useState(0);
-  const [open, setOpen] = useState(false);
-  const input = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (prices.length === 1 && allPriced) setVal(prices[0].toLocaleString("de-DE"));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [g.items.map((i) => i.price).join("|")]);
   const big = g.items[sel] || g.items[0];
+  const many = g.items.length > 1;
 
   return (
     <div className="flex flex-col overflow-hidden rounded-2xl border border-border bg-card/60">
       <div className="flex gap-3 p-3">
-        <div className="h-40 w-40 flex-none overflow-hidden rounded-xl bg-white">
+        <div className="h-36 w-36 flex-none overflow-hidden rounded-xl bg-white">
           {cover(big) ? <img src={cover(big)} alt="" loading="lazy" className="h-full w-full object-contain" /> : null}
         </div>
         <div className="min-w-0 flex-1">
           <div className="text-[11px] uppercase tracking-wider text-gold/80">{g.collection || "Kategorisiz"}</div>
           <div className="mt-0.5 font-display text-lg leading-tight">{g.title}</div>
-          <div className="mt-1 text-xs text-muted-foreground">
-            {g.items.length > 1 ? `${g.items.length} renk / çeşit` : "1 ürün"}
-            {prices.length > 1 ? ` · şu an farklı fiyatlar: ${prices.map((p) => fmt(p)).join(", ")}` : ""}
-          </div>
-          <div className="mt-1 truncate text-xs text-foreground/70" title={big.name}>{big.name}</div>
-          <form
-            className="mt-3 flex items-center gap-2"
-            onSubmit={(e) => { e.preventDefault(); onPrice(val); }}
-          >
+          <div className="mt-1 text-xs text-muted-foreground">{many ? `${g.items.length} renk / çeşit — hepsi aşağıda` : big.name}</div>
+          <form className="mt-3 flex flex-wrap items-center gap-2" onSubmit={(e) => { e.preventDefault(); onPrice(val); }}>
             <span className="text-lg text-muted-foreground">$</span>
             <input
-              ref={input}
               value={val}
               onChange={(e) => setVal(e.target.value.replace(/[^\d.,]/g, ""))}
               inputMode="numeric"
-              placeholder="fiyat"
+              placeholder={many ? "hepsine fiyat" : "fiyat"}
               className="w-32 border-0 border-b-2 border-dotted border-gold/60 bg-transparent px-1 py-1 text-lg outline-none focus:border-gold"
             />
             <button type="submit" disabled={busy} className="rounded-full border border-gold/50 px-3 py-1.5 text-xs text-gold hover:bg-gold/10 disabled:opacity-50">
-              {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : "Kaydet ↵"}
+              {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : many ? `Hepsine uygula ↵` : "Kaydet ↵"}
             </button>
-            {allPriced ? <Check className="h-4 w-4 text-emerald-400" /> : null}
           </form>
-          {allPriced ? (
+          {g.items.some(hasPrice) ? (
             <button onClick={onPublish} disabled={busy} className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-gold px-3.5 py-1.5 text-xs font-medium text-black hover:opacity-90 disabled:opacity-50">
-              <Rocket className="h-3.5 w-3.5" /> {g.items.length > 1 ? `${g.items.length} ürünü yayına al` : "Yayına al"}
+              <Rocket className="h-3.5 w-3.5" /> {g.items.filter(hasPrice).length > 1 ? `Fiyatı girilen ${g.items.filter(hasPrice).length} ürünü yayına al` : "Yayına al"}
             </button>
           ) : null}
         </div>
       </div>
-      {g.items.length > 1 ? (
-        <div className="border-t border-border/50 px-3 py-2">
-          <div className="flex gap-1.5 overflow-x-auto pb-1">
-            {g.items.map((p, i) => (
-              <button key={p.id} onClick={() => setSel(i)} title={`${p.name}${p.price ? " · " + p.price : ""}`} className={`h-14 w-14 flex-none overflow-hidden rounded-lg border bg-white ${i === sel ? "border-gold" : "border-transparent opacity-80 hover:opacity-100"}`}>
-                {cover(p) ? <img src={cover(p)} alt="" loading="lazy" className="h-full w-full object-contain" /> : null}
-              </button>
-            ))}
-          </div>
-          <button onClick={() => setOpen((o) => !o)} className="mt-1 text-[11px] text-muted-foreground hover:text-foreground">
-            {open ? "Listeyi gizle" : "Hepsinin adını göster"}
-          </button>
-          {open ? (
-            <ul className="mt-1 space-y-0.5 text-[11px] text-foreground/70">
-              {g.items.map((p) => <li key={p.id} className="truncate">{p.name}{p.price ? ` · ${p.price}` : ""}</li>)}
-            </ul>
-          ) : null}
+      {many ? (
+        <div className="max-h-[360px] overflow-y-auto border-t border-border/50">
+          {g.items.map((p, i) => (
+            <VariantRow key={p.id} p={p} active={i === sel} onShow={() => setSel(i)} onPrice={(v) => onPrice(v, p)} />
+          ))}
         </div>
       ) : null}
+    </div>
+  );
+}
+
+/** One colour of the model: its photo, its colour/leather words and its own price. */
+function VariantRow({ p, active, onShow, onPrice }: { p: P & { variant: string }; active: boolean; onShow: () => void; onPrice: (v: string) => void }) {
+  const [v, setV] = useState(hasPrice(p) ? num(p.price || "").toLocaleString("de-DE") : "");
+  useEffect(() => setV(hasPrice(p) ? num(p.price || "").toLocaleString("de-DE") : ""), [p.price]);
+  return (
+    <div className={`flex items-center gap-3 border-b border-border/30 px-3 py-2 ${active ? "bg-gold/10" : ""}`}>
+      <button type="button" onClick={onShow} className="h-14 w-14 flex-none overflow-hidden rounded-lg bg-white" title="Büyük göster">
+        {cover(p) ? <img src={cover(p)} alt="" loading="lazy" className="h-full w-full object-contain" /> : null}
+      </button>
+      <button type="button" onClick={onShow} className="min-w-0 flex-1 text-left">
+        <div className="truncate text-sm">{p.variant}</div>
+        <div className="truncate text-[11px] text-muted-foreground">{p.name}</div>
+      </button>
+      <form className="flex items-center gap-1" onSubmit={(e) => { e.preventDefault(); onPrice(v); }}>
+        <span className="text-sm text-muted-foreground">$</span>
+        <input
+          value={v}
+          onChange={(e) => setV(e.target.value.replace(/[^\d.,]/g, ""))}
+          inputMode="numeric"
+          placeholder="fiyat"
+          className="w-20 border-0 border-b border-dotted border-gold/50 bg-transparent px-1 py-0.5 text-sm outline-none focus:border-gold"
+        />
+        {hasPrice(p) ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <span className="w-3.5" />}
+      </form>
     </div>
   );
 }

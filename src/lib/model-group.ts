@@ -17,21 +17,37 @@ const EXOTIC = /\b(croc\w*|alligator|niloticus|porosus|ostrich|lizard|python|shi
 const SIZE = /\b(nano|mini|micro|small|medium|large|xl|xs|pm|mm|gm|baby|jumbo|maxi|teen|\d{2}(?:\s?cm)?)\b/i;
 const colourRe = new RegExp(`\\b(${COLOURS.join("|")})\\b`, "i");
 
-export function modelGroupKey(name: string, collection = ""): { key: string; title: string } {
-  // straps & rings fit one exact watch each: never grouped
-  if (/personali|strap|volume/i.test(collection)) return { key: `${collection}::${(name || "").toLowerCase()}`, title: name };
-  let n = (name || "").replace(/\s+/g, " ").trim();
-  const exotic = EXOTIC.test(n) ? (n.match(EXOTIC)![0].toLowerCase().startsWith("himalaya") ? "himalaya" : "exotic") : "";
-  n = n.replace(/\b(gold|silver|rose gold|palladium|ruthenium|light gold|aged silver|gunmetal)[- ]?(tone)?\s+hardware\b/gi, "").replace(/\b(ghw|phw|shw|rghw)\b/gi, "");
-  const words = n.split(" ");
-  // cut at the first colour word (model + size stay); no colour word: cut after the last size word
-  let cut = words.length;
-  const colourAt = words.findIndex((w, i) => i > 1 && colourRe.test(w) && !/^des$/i.test(words[i + 1] || ""));
-  let sizeAt = -1;
-  words.forEach((w, i) => { if (i > 0 && SIZE.test(w)) sizeAt = i; });
-  if (colourAt > 1) cut = colourAt;
-  else if (sizeAt > 0) cut = sizeAt + 1;
-  const base = words.slice(0, Math.max(2, cut)).join(" ").replace(/[\s,·-]+$/, "");
-  const title = base + (exotic ? ` · ${exotic === "himalaya" ? "Himalaya" : "Exotic"}` : "");
-  return { key: `${collection}::${title.toLowerCase()}`, title };
+const MATERIALS = new Set([
+  "leather","calfskin","lambskin","goatskin","suede","canvas","goyardine","monogram","damier","ebene","azur","togo","epsom","clemence",
+  "swift","caviar","grained","smooth","matte","shiny","quilted","woven","raffia","denim","nylon","patent","satin","velvet","tweed","wool",
+  "cashmere","cotton","silk","jacquard","embossed","box","chevre","evercolor","barenia","tadelakt","novillo","sombrero","toile","h","fabric",
+  "metallic","mirror","glitter","crystal","sequin","pebbled","textured","lacquered","coated","grosgrain","mesh","knit","jersey","linen","nappa","napa","intrecciato","padded","shearling","terry","crinkled","lacquer",
+]);
+const JOIN = new Set(["and", "&", "with", "-", "/", "·", ","]);
+
+/**
+ * Same model = same name once colours, leather types and hardware are taken out.
+ * Anything else that differs (size, shape, "Backpack", "Trunk", a number) makes it a different model.
+ */
+export function modelGroupKey(name: string, collection = ""): { key: string; title: string; variant: string } {
+  const raw = (name || "").replace(/\s+/g, " ").trim();
+  if (/personali|strap|volume/i.test(collection)) return { key: `${collection}::${raw.toLowerCase()}`, title: raw, variant: "" };
+  const exotic = EXOTIC.test(raw) ? (raw.match(EXOTIC)![0].toLowerCase().startsWith("himalaya") ? "Himalaya" : "Exotic") : "";
+  const noHw = raw
+    .replace(/\b(gold|silver|rose gold|palladium|ruthenium|light gold|aged silver|gunmetal|black)[- ]?(tone)?\s+hardware\b/gi, " ")
+    .replace(/\b(ghw|phw|shw|rghw)\b/gi, " ");
+  const keep: string[] = [];
+  const out: string[] = [];
+  for (const w of noHw.split(" ").filter(Boolean)) {
+    const lw = w.toLowerCase().replace(/[(),]/g, "");
+    if (colourRe.test(lw) && COLOURS.includes(lw)) out.push(w);
+    else if (MATERIALS.has(lw) || EXOTIC.test(lw)) out.push(w);
+    else if (JOIN.has(lw)) continue;
+    else keep.push(w);
+  }
+  const title = keep.join(" ") + (exotic ? ` · ${exotic}` : "");
+  // the colour / leather / hardware part, as written in the name ("Black Togo Leather Gold Hardware")
+  const kept = new Set(keep.map((w) => w.toLowerCase()));
+  const variant = raw.split(" ").filter((w) => !kept.has(w.toLowerCase())).join(" ").trim() || raw;
+  return { key: `${collection}::${title.toLowerCase()}`, title, variant };
 }
