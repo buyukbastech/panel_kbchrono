@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { supabase } from "./supabase";
+import { slugFromName } from "./slug";
 
 const createProductSchema = z.object({
   name: z.string(),
@@ -78,7 +79,7 @@ export const createProductServerFn = async (input: { data: CreateProductInput })
         status: data.status,
         translations: data.translations || {},
         tagline: "Atölyemizden yeni bir başyapıt",
-        slug: `${data.name.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-')}-${Math.random().toString(36).substring(2, 8)}`
+        slug: await freeSlug(data.name)
       }]);
 
     if (error) throw error;
@@ -88,6 +89,14 @@ export const createProductServerFn = async (input: { data: CreateProductInput })
     return { success: false, error: error.message || "Failed to update database" };
   }
 };
+
+/** Readable address from the name; a short tag is added only if another listing already uses it. */
+async function freeSlug(name: string, selfId?: string): Promise<string> {
+  const base = slugFromName(name) || "piece";
+  const { data } = await supabase.from('products').select('id').eq('slug', base).limit(2);
+  if (!data?.length || (data.length === 1 && data[0].id === selfId)) return base;
+  return `${base}-${Math.random().toString(36).substring(2, 6)}`;
+}
 
 export const updateProductStatusServerFn = async (input: { data: { id: string, status: string } }) => {
   const { data } = input;
@@ -112,9 +121,19 @@ export const updateProductServerFn = async (input: { data: { id: string, data: C
     // Get current images to preserve them if no new images uploaded
     const { data: currentProduct } = await supabase
       .from('products')
-      .select('image, images')
+      .select('image, images, name, slug, translations')
       .eq('id', id)
       .single();
+    // name changed: new readable address; the old one is kept so links already shared still open the piece
+    let slugPatch: Record<string, any> = {};
+    const translations: any = { ...(data.translations || {}) };
+    if (currentProduct && data.name && data.name.trim() !== (currentProduct.name || "").trim() && slugFromName(data.name) !== currentProduct.slug) {
+      const next = await freeSlug(data.name, id);
+      const meta = { ...((currentProduct.translations as any)?.metadata || {}), ...(translations.metadata || {}) };
+      meta.old_slugs = [...new Set([...(meta.old_slugs || []), currentProduct.slug].filter(Boolean))];
+      translations.metadata = meta;
+      slugPatch = { slug: next };
+    }
 
     const mainImage = data.images && data.images.length > 0 ? data.images[0] : currentProduct?.image;
     const images = data.images && data.images.length > 0 ? data.images : currentProduct?.images;
@@ -136,7 +155,8 @@ export const updateProductServerFn = async (input: { data: { id: string, data: C
         power_reserve: data.power_reserve,
         crystal: data.crystal,
         status: data.status,
-        translations: data.translations || {}
+        translations,
+        ...slugPatch
       })
       .eq('id', id);
 
