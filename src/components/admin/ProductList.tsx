@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Edit2, Trash2, Rocket, RefreshCw, X, Loader2, Copy, Package } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { STOCK_OPTIONS, stockLabel } from "./stock";
+import { usePreview } from "@/lib/preview";
 
 import { useEffect, useState } from "react";
 import {
@@ -177,7 +178,7 @@ function ProductCard({
   onStatusUpdate: (id: string, status: string) => void;
   onDelete: (id: string) => void;
   onCopy?: () => void;
-  onStock: (id: string, stock: any) => void;
+  onStock?: (id: string, stock: any) => void;
 }) {
   return (
     <div className="flex items-start gap-3 p-4 border-b border-border/40 last:border-0 hover:bg-surface/40 transition-colors">
@@ -201,7 +202,7 @@ function ProductCard({
           </div>
           <div className="flex flex-col items-end gap-1.5">
             <StatusBadge status={product.status} />
-            {view === "products" ? <StockPill product={product} onChange={onStock} /> : null}
+            {view === "products" && onStock ? <StockPill product={product} onChange={onStock} /> : null}
           </div>
         </div>
 
@@ -247,6 +248,7 @@ export function ProductList({
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [query, setQuery] = useState(() => new URLSearchParams(window.location.search).get("q") || "");
   const [copyFrom, setCopyFrom] = useState<any>(null);
+  const preview = usePreview();
 
   const handleStock = async (id: string, stock: any) => {
     setProducts((prev) => prev.map((p) => (p.id === id ? { ...p, translations: { ...(p.translations || {}), metadata: { ...(p.translations?.metadata || {}), stock } } } : p)));
@@ -377,8 +379,8 @@ export function ProductList({
             onEdit={() => openEdit(product)}
             onStatusUpdate={handleStatusUpdate}
             onDelete={handleDelete}
-            onCopy={() => openCopy(product)}
-            onStock={handleStock}
+            onCopy={preview ? () => openCopy(product) : undefined}
+            onStock={preview ? handleStock : undefined}
           />
         ))}
       </div>
@@ -425,7 +427,7 @@ export function ProductList({
                 <TableCell className="py-4">
                   <div className="flex flex-col items-start gap-1.5">
                     <StatusBadge status={product.status} />
-                    {view === "products" ? <StockPill product={product} onChange={handleStock} /> : null}
+                    {view === "products" && preview ? <StockPill product={product} onChange={handleStock} /> : null}
                   </div>
                 </TableCell>
                 <TableCell className="py-4 text-[13px] font-medium text-foreground">
@@ -444,7 +446,7 @@ export function ProductList({
                       onEdit={() => openEdit(product)}
                       onStatusUpdate={handleStatusUpdate}
                       onDelete={handleDelete}
-                      onCopy={() => openCopy(product)}
+                      onCopy={preview ? () => openCopy(product) : undefined}
                     />
                   </div>
                 </TableCell>

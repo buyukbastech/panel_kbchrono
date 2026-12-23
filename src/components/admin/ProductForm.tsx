@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Hash, Tag, Watch, Image as ImageIcon, Save, Send, AlignLeft, Loader2, Settings, Languages, SlidersHorizontal, Ruler, Package, Film } from "lucide-react";
 import { STOCK_OPTIONS } from "./stock";
+import { usePreview } from "@/lib/preview";
 import { createProductServerFn, updateProductServerFn } from "@/lib/products-server";
 import { uploadProductImage } from "@/lib/storage";
 import { toast } from "sonner";
@@ -148,6 +149,7 @@ export function ProductForm({ initialData, onSuccess }: ProductFormProps) {
     }
   });
   const [videoUploading, setVideoUploading] = useState(false);
+  const preview = usePreview();
   const setMeta = (patch: Record<string, any>) => setFormData((prev) => ({ ...prev, metadata: { ...prev.metadata, ...patch } }));
   const sizes: { in: string[]; out: string[] } = formData.metadata.sizes || { in: [], out: [] };
   const cycleSize = (sz: string) => {
@@ -555,7 +557,7 @@ export function ProductForm({ initialData, onSuccess }: ProductFormProps) {
       </section>
 
       {/* Section: Stock */}
-      <section className="rounded-2xl glass shadow-soft animate-fade-up">
+      {preview && <section className="rounded-2xl glass shadow-soft animate-fade-up">
         <SectionHeader step="Stok" title="Stok Durumu" hint="Ürün nerede, kaç adet" icon={Package} />
         <div className="space-y-3 p-4 sm:p-7">
           <div className="flex flex-wrap gap-2">
@@ -587,7 +589,7 @@ export function ProductForm({ initialData, onSuccess }: ProductFormProps) {
           ) : null}
           <p className="text-xs text-muted-foreground">Seçilmezse durum boş kalır. Ürün listesinden de tek dokunuşla değiştirilebilir.</p>
         </div>
-      </section>
+      </section>}
 
       {/* Section: Filtering & Classification */}
       {isWatchCollection && (
@@ -867,7 +869,7 @@ export function ProductForm({ initialData, onSuccess }: ProductFormProps) {
       </section>
 
       {/* Section: Video */}
-      <section className="rounded-2xl glass shadow-soft animate-fade-up">
+      {preview && <section className="rounded-2xl glass shadow-soft animate-fade-up">
         <SectionHeader step="Video" title="Ürün Videosu" hint="Sitede ürün sayfasında oynar" icon={Film} />
         <div className="space-y-3 p-4 sm:p-7">
           <input
@@ -917,7 +919,7 @@ export function ProductForm({ initialData, onSuccess }: ProductFormProps) {
             <p className="truncate text-xs text-muted-foreground">Link: {formData.metadata.video}</p>
           ) : null}
         </div>
-      </section>
+      </section>}
 
       {/* Action bar */}
       <div className="mt-12 animate-fade-up">

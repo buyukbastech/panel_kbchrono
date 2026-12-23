@@ -6,6 +6,7 @@ import { Sidebar, MobileNav } from "@/components/admin/Sidebar";
 import { UserMenu } from "@/components/admin/UserMenu";
 import { supabase } from "@/lib/supabase";
 import { requireAuth, useInactivityLogout } from "@/lib/auth-guard";
+import { usePreview } from "@/lib/preview";
 import { 
   PieChart, Pie, Cell, ResponsiveContainer, Tooltip, 
   BarChart, Bar, XAxis, YAxis, CartesianGrid 
@@ -18,6 +19,7 @@ export const Route = createFileRoute("/")({
 
 function DashboardOverview() {
   useInactivityLogout();
+  const preview = usePreview();
   const [stats, setStats] = useState({
     total: 0,
     active: 0,
@@ -136,10 +138,14 @@ function DashboardOverview() {
             <div className="lg:col-span-2 rounded-3xl glass-strong border border-border p-8 flex flex-col">
               <div className="flex items-center justify-between mb-8">
                 <div>
-                  <h3 className="font-display text-xl font-semibold text-foreground">En Çok Bakılan 10 Ürün</h3>
-                  <p className="text-sm text-muted-foreground mt-1">
-                    Sitede toplam <b className="text-foreground">{stats.viewTotal}</b> ürün görüntüleme · ürün sayfasından <b className="text-foreground">{stats.waTotal}</b> WhatsApp tıklaması
-                  </p>
+                  <h3 className="font-display text-xl font-semibold text-foreground">{preview ? "En Çok Bakılan 10 Ürün" : "Popüler Ürünler"}</h3>
+                  {preview ? (
+                    <p className="text-sm text-muted-foreground mt-1">
+                      Sitede toplam <b className="text-foreground">{stats.viewTotal}</b> ürün görüntüleme · ürün sayfasından <b className="text-foreground">{stats.waTotal}</b> WhatsApp tıklaması
+                    </p>
+                  ) : (
+                    <p className="text-sm text-muted-foreground mt-1">En çok incelenen saatler ve performansları.</p>
+                  )}
                 </div>
                 <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-gold/10 border border-gold/20 text-gold text-[10px] uppercase tracking-wider font-bold">
                   CANLI TAKİP
@@ -189,7 +195,7 @@ function DashboardOverview() {
                 )}
               </div>
               
-              <div className="mt-8 pt-6 border-t border-border/40">
+              {preview && <div className="mt-8 pt-6 border-t border-border/40">
                 <h4 className="font-display text-lg font-semibold text-foreground">Bu Hafta Eklenenler <span className="text-gold">· {stats.weekNew.length}</span></h4>
                 <div className="mt-4 flex gap-3 overflow-x-auto pb-2">
                   {stats.weekNew.slice(0, 24).map((p: any) => (
@@ -202,7 +208,7 @@ function DashboardOverview() {
                   ))}
                   {!loading && stats.weekNew.length === 0 ? <p className="text-sm text-muted-foreground">Bu hafta yeni ürün eklenmedi.</p> : null}
                 </div>
-              </div>
+              </div>}
 
               <div className="mt-10 h-[200px] w-full">
                 <ResponsiveContainer width="100%" height="100%">

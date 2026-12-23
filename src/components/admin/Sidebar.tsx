@@ -1,6 +1,7 @@
 import { Link, useLocation } from "@tanstack/react-router";
 import { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabase";
+import { usePreview } from "@/lib/preview";
 import {
   LayoutDashboard,
   Watch,
@@ -39,6 +40,7 @@ function SidebarContent({ archiveCount, onItemClick }: { archiveCount: number | 
     window.location.href = "/login";
   };
 
+  const preview = usePreview();
   const groups: NavGroup[] = [
     {
       title: "Atölye",
@@ -46,8 +48,10 @@ function SidebarContent({ archiveCount, onItemClick }: { archiveCount: number | 
         { icon: LayoutDashboard, label: "Genel Bakış", to: "/" },
         { icon: Watch, label: "Ürünler", to: "/products", hasAction: true },
         { icon: Archive, label: "Arşiv", to: "/archive", badge: archiveCount?.toString() },
-        { icon: ClipboardCheck, label: "Kontrol Listesi", to: "/checks" },
-        { icon: ReceiptText, label: "Siparişler", to: "/orders" },
+        ...(preview ? [
+          { icon: ClipboardCheck, label: "Kontrol Listesi", to: "/checks" },
+          { icon: ReceiptText, label: "Siparişler", to: "/orders" },
+        ] : []),
       ],
     },
     {
