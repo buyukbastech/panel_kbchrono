@@ -2,6 +2,16 @@ import { z } from "zod";
 import { supabase } from "./supabase";
 import { slugFromName } from "./slug";
 
+/** Tell kbchrono.com to drop its cached pages so panel changes show on the site within seconds. */
+let refreshTimer: ReturnType<typeof setTimeout> | null = null;
+export function refreshSite() {
+  if (refreshTimer) clearTimeout(refreshTimer);
+  refreshTimer = setTimeout(() => {
+    refreshTimer = null;
+    fetch("https://www.kbchrono.com/api/revalidate", { method: "POST", mode: "cors" }).catch(() => {});
+  }, 1500);
+}
+
 const createProductSchema = z.object({
   name: z.string(),
   collection: z.string(),
@@ -83,6 +93,7 @@ export const createProductServerFn = async (input: { data: CreateProductInput })
       }]);
 
     if (error) throw error;
+    refreshSite();
     return { success: true };
   } catch (error: any) {
     console.error("Error creating product:", error);
@@ -107,6 +118,7 @@ export const updateProductStatusServerFn = async (input: { data: { id: string, s
       .eq('id', data.id);
 
     if (error) throw error;
+    refreshSite();
     return { success: true };
   } catch (error: any) {
     console.error("Error updating status:", error);
@@ -161,6 +173,7 @@ export const updateProductServerFn = async (input: { data: { id: string, data: C
       .eq('id', id);
 
     if (error) throw error;
+    refreshSite();
     return { success: true };
   } catch (error: any) {
     console.error("Error updating product:", error);
@@ -177,6 +190,7 @@ export const deleteProductServerFn = async (input: { data: { id: string } }) => 
       .eq('id', data.id);
 
     if (error) throw error;
+    refreshSite();
     return { success: true };
   } catch (error: any) {
     console.error("Error deleting product:", error);
@@ -194,6 +208,7 @@ export const patchProductMetadataServerFn = async (id: string, patch: Record<str
     const next = { ...tr, metadata: { ...(tr.metadata || {}), ...patch } };
     const { error } = await supabase.from('products').update({ translations: next }).eq('id', id);
     if (error) throw error;
+    refreshSite();
     return { success: true, translations: next };
   } catch (error: any) {
     console.error("Error patching metadata:", error);
@@ -242,6 +257,7 @@ export const updateProductsServerFn = async (ids: string[], patch: Record<string
       const { error } = await supabase.from('products').update(patch).in('id', ids.slice(i, i + 100));
       if (error) throw error;
     }
+    refreshSite();
     return { success: true };
   } catch (error: any) {
     console.error("Error updating products:", error);
