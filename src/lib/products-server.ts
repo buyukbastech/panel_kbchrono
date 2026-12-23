@@ -214,3 +214,17 @@ export const deleteOrderServerFn = async (id: string) => {
   const { error } = await supabase.from('orders').delete().eq('id', id);
   return error ? { success: false, error: error.message } : { success: true };
 };
+
+/** Same change on many products at once (pricing screen: one price for every colour of a model). */
+export const updateProductsServerFn = async (ids: string[], patch: Record<string, any>) => {
+  try {
+    for (let i = 0; i < ids.length; i += 100) {
+      const { error } = await supabase.from('products').update(patch).in('id', ids.slice(i, i + 100));
+      if (error) throw error;
+    }
+    return { success: true };
+  } catch (error: any) {
+    console.error("Error updating products:", error);
+    return { success: false, error: error.message };
+  }
+};

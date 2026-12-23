@@ -11,6 +11,7 @@ import {
   Archive,
   Menu,
   ClipboardCheck,
+  CircleDollarSign,
   ReceiptText,
 } from "lucide-react";
 import {
@@ -48,6 +49,7 @@ function SidebarContent({ archiveCount, onItemClick }: { archiveCount: number | 
         { icon: LayoutDashboard, label: "Genel Bakış", to: "/" },
         { icon: Watch, label: "Ürünler", to: "/products", hasAction: true },
         { icon: Archive, label: "Arşiv", to: "/archive", badge: archiveCount?.toString() },
+        { icon: CircleDollarSign, label: "Fiyatlandır", to: "/pricing" },
         ...(preview ? [
           { icon: ClipboardCheck, label: "Kontrol Listesi", to: "/checks" },
           { icon: ReceiptText, label: "Siparişler", to: "/orders" },
