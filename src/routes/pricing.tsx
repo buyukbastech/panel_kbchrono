@@ -35,13 +35,13 @@ function PricingPage() {
   const [all, setAll] = useState<P[]>([]);
   const [loading, setLoading] = useState(true);
   const [col, setCol] = useState("Rare Bags");
-  const [show, setShow] = useState<"none" | "priced" | "all">("none");
+  const [show, setShow] = useState<"new" | "none" | "priced" | "all">(typeof window !== "undefined" && /[?&]yeni=1/.test(window.location.search) ? "new" : "none");
   const [q, setQ] = useState("");
   const [limit, setLimit] = useState(40);
   const [busy, setBusy] = useState<string | null>(null);
 
   useEffect(() => {
-    fetchAllProducts("id,name,price,image,images,collection,status")
+    fetchAllProducts("id,name,price,image,images,collection,status,created_at")
       .then((d) => setAll((d as P[]).filter((p) => p.status === "taslak")))
       .catch((e) => toast.error("Ürünler yüklenemedi: " + e.message))
       .finally(() => setLoading(false));
@@ -64,6 +64,7 @@ function PricingPage() {
   const list = groups.filter((g) => {
     if (col === "watch" ? NON_WATCH.includes(g.collection) : col && g.collection !== col) return false;
     const priced = g.items.every(hasPrice);
+    if (show === "new" && !g.items.some((i) => Date.now() - new Date((i as any).created_at || 0).getTime() < 36 * 3600_000)) return false;
     if (show === "none" && priced) return false;
     if (show === "priced" && !priced) return false;
     return words.every((w) => (g.title + " " + g.items.map((i) => i.name).join(" ")).toLowerCase().includes(w));
@@ -126,7 +127,7 @@ function PricingPage() {
           </button>
         ))}
         <span className="mx-2 h-5 w-px bg-border" />
-        {([["none", "Fiyatsızlar"], ["priced", "Fiyatı girilenler"], ["all", "Hepsi"]] as const).map(([k, label]) => (
+        {([["new", "Yeni yüklenenler"], ["none", "Fiyatsızlar"], ["priced", "Fiyatı girilenler"], ["all", "Hepsi"]] as const).map(([k, label]) => (
           <button key={k} onClick={() => setShow(k)} className={`rounded-full border px-4 py-1.5 text-sm ${show === k ? "border-gold bg-gold/15 text-gold" : "border-border text-muted-foreground hover:text-foreground"}`}>
             {label}
           </button>
