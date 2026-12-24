@@ -114,7 +114,7 @@ export const updateProductStatusServerFn = async (input: { data: { id: string, s
   try {
     const { error } = await supabase
       .from('products')
-      .update({ status: data.status })
+      .update({ status: data.status, updated_at: new Date().toISOString() })
       .eq('id', data.id);
 
     if (error) throw error;
@@ -168,7 +168,8 @@ export const updateProductServerFn = async (input: { data: { id: string, data: C
         crystal: data.crystal,
         status: data.status,
         translations,
-        ...slugPatch
+        ...slugPatch,
+        updated_at: new Date().toISOString(),
       })
       .eq('id', id);
 
@@ -206,7 +207,7 @@ export const patchProductMetadataServerFn = async (id: string, patch: Record<str
     if (e1) throw e1;
     const tr = (cur?.translations || {}) as any;
     const next = { ...tr, metadata: { ...(tr.metadata || {}), ...patch } };
-    const { error } = await supabase.from('products').update({ translations: next }).eq('id', id);
+    const { error } = await supabase.from('products').update({ translations: next, updated_at: new Date().toISOString() }).eq('id', id);
     if (error) throw error;
     refreshSite();
     return { success: true, translations: next };
@@ -254,7 +255,7 @@ export const deleteOrderServerFn = async (id: string) => {
 export const updateProductsServerFn = async (ids: string[], patch: Record<string, any>) => {
   try {
     for (let i = 0; i < ids.length; i += 100) {
-      const { error } = await supabase.from('products').update(patch).in('id', ids.slice(i, i + 100));
+      const { error } = await supabase.from('products').update({ ...patch, updated_at: new Date().toISOString() }).in('id', ids.slice(i, i + 100));
       if (error) throw error;
     }
     refreshSite();
