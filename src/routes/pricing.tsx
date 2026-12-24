@@ -64,7 +64,8 @@ function PricingPage() {
   const list = groups.filter((g) => {
     if (col === "watch" ? NON_WATCH.includes(g.collection) : col && g.collection !== col) return false;
     const priced = g.items.every(hasPrice);
-    if (show === "new" && !g.items.some((i) => Date.now() - new Date((i as any).created_at || 0).getTime() < 36 * 3600_000)) return false;
+    if (show === "new" && !g.items.some((i) => Date.now() - new Date((i as any).created_at || 0).getTime() < 8 * 3600_000)) return false;
+    if (show === "new" && priced) return false;
     if (show === "none" && priced) return false;
     if (show === "priced" && !priced) return false;
     return words.every((w) => (g.title + " " + g.items.map((i) => i.name).join(" ")).toLowerCase().includes(w));
