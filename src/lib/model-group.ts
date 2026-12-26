@@ -78,7 +78,18 @@ export function modelGroupKey(name: string, collection = "", id = ""): { key: st
     const lw = w.toLowerCase().replace(/[(),:]/g, "");
     return lw && !BRANDS.has(lw) && !GENERIC.has(lw) && !(SIZE.test(lw) && !/^\d+$/.test(lw));
   });
-  if (!modelWords.length) return { key: `${collection}::solo::${id || raw.toLowerCase()}`, title: raw, variant: "" };
+  if (!modelWords.length) {
+    // wallets, card holders and belts are named "<brand> <type> <colour>": the colours of one type are one card
+    if (/wallet|card holder|belt/i.test(collection)) {
+      const t = keep.filter((w) => !FABRIC.test(w)).join(" ");
+      const tg = [exotic, fabric].filter(Boolean).join(" · ");
+      const title = t + (tg ? ` · ${tg}` : "");
+      const kept = new Set(keep.map((w) => w.toLowerCase()));
+      const variant = raw.split(" ").filter((w) => !kept.has(w.toLowerCase())).join(" ").trim() || raw;
+      return { key: `${collection}::type::${title.toLowerCase()}`, title, variant };
+    }
+    return { key: `${collection}::solo::${id || raw.toLowerCase()}`, title: raw, variant: "" };
+  }
   const tag = [exotic, fabric].filter(Boolean).join(" · ");
   const title = keep.filter((w) => !FABRIC.test(w)).join(" ") + (tag ? ` · ${tag}` : "");
   // the colour / leather / hardware part, as written in the name ("Black Togo Leather Gold Hardware")
