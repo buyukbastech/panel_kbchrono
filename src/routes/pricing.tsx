@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Check, CircleDollarSign, Loader2, Rocket, Search } from "lucide-react";
 import { toast } from "sonner";
 import { PageShell } from "@/components/admin/PageShell";
@@ -314,8 +315,8 @@ function GroupCard({ g, busy, onPrice, onPublish }: { g: Group; busy: boolean; o
           ))}
         </div>
       ) : null}
-      {zoom ? (
-        <div className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-3 bg-black/85 p-4" onClick={() => setZoom(false)}>
+      {zoom && typeof document !== "undefined" ? createPortal(
+        <div className="fixed inset-0 z-[100] flex flex-col items-center justify-center gap-3 bg-black/85 p-4" onClick={() => setZoom(false)}>
           <img src={shownPic} alt="" className="max-h-[78vh] max-w-[92vw] rounded-xl bg-white object-contain" />
           <div className="flex max-w-[92vw] gap-1.5 overflow-x-auto" onClick={(e) => e.stopPropagation()}>
             {pics.map((u, i) => (
@@ -325,7 +326,8 @@ function GroupCard({ g, busy, onPrice, onPublish }: { g: Group; busy: boolean; o
             ))}
           </div>
           <div className="text-xs text-white/70">{big.name} · kapatmak için boş yere dokun</div>
-        </div>
+        </div>,
+        document.body,
       ) : null}
       {many ? (
         <div className="max-h-[360px] overflow-y-auto border-t border-border/50">
