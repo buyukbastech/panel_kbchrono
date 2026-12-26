@@ -36,7 +36,7 @@ function PricingPage() {
   useInactivityLogout();
   const [all, setAll] = useState<P[]>([]);
   const [loading, setLoading] = useState(true);
-  const [col, setCol] = useState("Rare Bags");
+  const [col, setCol] = useState(typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("kat") ?? "" : "");
   const [show, setShow] = useState<"new" | "none" | "priced" | "all">(typeof window !== "undefined" && /[?&]yeni=1/.test(window.location.search) ? "new" : "none");
   const [q, setQ] = useState("");
   const [limit, setLimit] = useState(40);
