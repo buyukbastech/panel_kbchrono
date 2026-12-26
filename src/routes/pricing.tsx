@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { PageShell } from "@/components/admin/PageShell";
 import { fetchAllProducts, updateProductsServerFn } from "@/lib/products-server";
 import { requireAuth, useInactivityLogout } from "@/lib/auth-guard";
-import { modelGroupKey } from "@/lib/model-group";
+import { modelGroupKey, typeSection } from "@/lib/model-group";
 
 export const Route = createFileRoute("/pricing")({
   beforeLoad: requireAuth,
@@ -13,17 +13,19 @@ export const Route = createFileRoute("/pricing")({
 });
 
 type P = { id: string; name: string; price: string | null; image: string | null; images: string[] | null; collection: string | null; status: string };
-type Group = { key: string; title: string; collection: string; items: (P & { variant: string })[] };
+type Group = { key: string; title: string; collection: string; section: string; items: (P & { variant: string })[] };
 
 const COLS: Array<[string, string]> = [
   ["", "Hepsi"],
   ["Rare Bags", "Çanta"],
   ["Jewellery", "Mücevher"],
   ["Old Money", "Giyim & Ayakkabı"],
+  ["Wallets & Card Holders", "Cüzdan & Kartlık"],
+  ["Bag Charms", "Çanta Charm"],
   ["Personalization", "Kişiselleştirme"],
   ["watch", "Saat"],
 ];
-const NON_WATCH = ["Rare Bags", "Jewellery", "Old Money", "Clothing & Shoes", "Personalization", "Belts", "Sunglasses", "Accessories"];
+const NON_WATCH = ["Wallets & Card Holders", "Bag Charms", "Rare Bags", "Jewellery", "Old Money", "Clothing & Shoes", "Personalization", "Belts", "Sunglasses", "Accessories"];
 const hasPrice = (p: P) => /\d/.test(p.price || "");
 const num = (s: string) => Number(String(s).replace(/[^\d]/g, "")) || 0;
 /** Same format as the rest of the panel: $1.400 */
@@ -51,13 +53,14 @@ function PricingPage() {
     const m = new Map<string, Group>();
     for (const p of all) {
       const c = p.collection || "";
-      const { key, title, variant } = modelGroupKey(p.name, c);
-      const g = m.get(key) || { key, title, collection: c, items: [] };
+      const { key, title, variant } = modelGroupKey(p.name, c, p.id);
+      const g = m.get(key) || { key, title, collection: c, section: typeSection(p.name), items: [] };
       g.items.push({ ...p, variant });
       m.set(key, g);
     }
     for (const g of m.values()) g.items.sort((a, b) => a.variant.localeCompare(b.variant));
-    return [...m.values()].sort((a, b) => b.items.length - a.items.length || a.title.localeCompare(b.title));
+    // same brand + product type side by side under one heading; within it, multi-colour models first
+    return [...m.values()].sort((a, b) => a.collection.localeCompare(b.collection) || a.section.localeCompare(b.section) || b.items.length - a.items.length || a.title.localeCompare(b.title));
   }, [all]);
 
   const words = q.toLowerCase().split(/\s+/).filter(Boolean);
@@ -115,6 +118,46 @@ function PricingPage() {
     });
   };
 
+  /** One price for every unpriced listing under a heading; each listing stays its own product. */
+  const priceSection = async (gs: Group[], value: string) => {
+    const n = num(value);
+    if (!n) return toast.error("Fiyatı rakamla yazın");
+    const ids = gs.flatMap((g) => g.items).filter((i) => !hasPrice(i)).map((i) => i.id);
+    if (!ids.length) return toast.error("Bu başlıkta fiyatsız ürün kalmadı");
+    setBusy("sec:" + gs[0].section);
+    const r = await updateProductsServerFn(ids, { price: fmt(n) });
+    setBusy(null);
+    if (!r.success) return toast.error("Kaydedilemedi: " + r.error);
+    setLocal(ids, { price: fmt(n) });
+    toast.success(`${gs[0].section} · ${ids.length} fiyatsız ürün → ${fmt(n)}`, {
+      action: { label: "Geri al", onClick: async () => { await updateProductsServerFn(ids, { price: "" }); setLocal(ids, { price: "" }); } },
+    });
+  };
+  const publishMany = async (gs: Group[], label: string) => {
+    const ids = gs.flatMap((g) => g.items).filter(hasPrice).map((i) => i.id);
+    if (!ids.length) return toast.error("Fiyatı girilmiş ürün yok");
+    setBusy("pub:" + label);
+    for (let i = 0; i < ids.length; i += 200) {
+      const r = await updateProductsServerFn(ids.slice(i, i + 200), { status: "yayinda" });
+      if (!r.success) { setBusy(null); return toast.error("Yayına alınamadı: " + r.error); }
+    }
+    setBusy(null);
+    setAll((cur) => cur.filter((p) => !ids.includes(p.id)));
+    toast.success(`${label} · ${ids.length} ürün yayında`);
+  };
+  const shown = list.slice(0, limit);
+  // every card of a heading, also the ones past "Daha fazla göster", so the heading's price box reaches all of them
+  const fullSec = new Map<string, Group[]>();
+  for (const g of list) { const n = `${g.collection} · ${g.section}`; fullSec.set(n, [...(fullSec.get(n) || []), g]); }
+  const sections: Array<{ name: string; groups: Group[]; all: Group[] }> = [];
+  for (const g of shown) {
+    const name = `${g.collection} · ${g.section}`;
+    const last = sections[sections.length - 1];
+    if (last && last.name === name) last.groups.push(g);
+    else sections.push({ name, groups: [g], all: fullSec.get(name) || [g] });
+  }
+  const pricedInFilter = list.flatMap((g) => g.items).filter(hasPrice).length;
+
   return (
     <PageShell
       icon={<CircleDollarSign className="h-6 w-6 text-gold" />}
@@ -145,12 +188,24 @@ function PricingPage() {
         <div className="rounded-2xl border border-border p-10 text-center text-muted-foreground">Bu filtrede taslak yok.</div>
       ) : (
         <>
-          <div className="mb-3 text-xs text-muted-foreground">{list.length} model · {list.reduce((a, g) => a + g.items.length, 0)} ürün · üstteki kutu: bütün renklere aynı fiyat · alttaki satırlar: tek tek fiyat · Enter ile kaydedilir</div>
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 2xl:grid-cols-3">
-            {list.slice(0, limit).map((g) => (
-              <GroupCard key={g.key} g={g} busy={busy === g.key} onPrice={(v, only) => savePrice(g, v, only)} onPublish={() => publish(g)} />
-            ))}
+          <div className="mb-3 flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+            <span>{list.length} kart · {list.reduce((a, g) => a + g.items.length, 0)} ürün · sadece aynı modelin renkleri aynı kartta · başlıktaki kutu: o tipteki fiyatsızların hepsine · Enter ile kaydedilir</span>
+            {pricedInFilter ? (
+              <button onClick={() => publishMany(list, "Bu filtre")} disabled={!!busy} className="ml-auto inline-flex items-center gap-1.5 rounded-full bg-gold px-4 py-2 text-sm font-medium text-black hover:opacity-90 disabled:opacity-50">
+                {busy === "pub:Bu filtre" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Rocket className="h-4 w-4" />} Fiyatı girilen {pricedInFilter} ürünü yayına al
+              </button>
+            ) : null}
           </div>
+          {sections.map((sec) => (
+            <div key={sec.name} className="mb-8">
+              <SectionHead sec={{ name: sec.name, groups: sec.all }} busy={busy === "sec:" + sec.groups[0].section} onPrice={(v) => priceSection(sec.all, v)} />
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2 2xl:grid-cols-3">
+                {sec.groups.map((g) => (
+                  <GroupCard key={g.key} g={g} busy={busy === g.key} onPrice={(v, only) => savePrice(g, v, only)} onPublish={() => publish(g)} />
+                ))}
+              </div>
+            </div>
+          ))}
           {list.length > limit ? (
             <button onClick={() => setLimit((l) => l + 40)} className="mx-auto mt-6 block rounded-full border border-border px-6 py-2 text-sm hover:border-gold/60">
               Daha fazla göster · {list.length - limit}
@@ -159,6 +214,29 @@ function PricingPage() {
         </>
       )}
     </PageShell>
+  );
+}
+
+/** Heading for one brand + product type: shows how many are still unpriced and prices them in one go. */
+function SectionHead({ sec, busy, onPrice }: { sec: { name: string; groups: Group[] }; busy: boolean; onPrice: (v: string) => void }) {
+  const items = sec.groups.flatMap((g) => g.items);
+  const open = items.filter((i) => !hasPrice(i)).length;
+  const [val, setVal] = useState("");
+  return (
+    <div className="mb-3 flex flex-wrap items-center gap-3 border-b border-gold/20 pb-2">
+      <div className="font-display text-xl">{sec.name.split(" · ").slice(1).join(" · ")}</div>
+      <div className="text-xs text-muted-foreground">{items.length} ürün · {open} fiyatsız</div>
+      {open > 1 ? (
+        <form className="ml-auto flex items-center gap-2" onSubmit={(e) => { e.preventDefault(); onPrice(val); }}>
+          <span className="text-muted-foreground">$</span>
+          <input value={val} onChange={(e) => setVal(e.target.value.replace(/[^\d.,]/g, ""))} inputMode="numeric" placeholder={`${open} fiyatsızın hepsine`}
+            className="w-44 border-0 border-b-2 border-dotted border-gold/60 bg-transparent px-1 py-1 outline-none focus:border-gold" />
+          <button type="submit" disabled={busy} className="rounded-full border border-gold/50 px-3 py-1.5 text-xs text-gold hover:bg-gold/10 disabled:opacity-50">
+            {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : "Uygula ↵"}
+          </button>
+        </form>
+      ) : null}
+    </div>
   );
 }
 

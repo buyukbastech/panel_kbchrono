@@ -13,7 +13,8 @@ const COLOURS = [
   "brownie","fog","cloud","ash","smoke","sage","forest","army","bottle","cobalt","powder","blush","nougat","toffee","latte","bluejean",
   "bambou","bamboo","pistachio","kiwi","lime","off-white","rosso","bianco","nero","malachite","celeste","glycine","jaune","poussin","capucine","feu","cuivre","sesame","gold-tone","silver-tone","palladium",
 ];
-const EXOTIC = /\b(croc\w*|alligator|niloticus|porosus|ostrich|lizard|python|shiny croc|exotic|himalaya)\b/i;
+const EXOTIC = /\b(croc(?!het)\w*|alligator|niloticus|porosus|ostrich|lizard|python|shiny croc|exotic|himalaya)\b/i;
+const FABRIC = /\b(suede|tweed|shearling|denim|velvet|raffia|satin|wool|cotton|metallic|patent|crochet|straw|nylon|sequin|crystal|glitter|leopard|polka)\b/i;
 const SIZE = /\b(nano|mini|micro|small|medium|large|xl|xs|pm|mm|gm|baby|jumbo|maxi|teen|\d{2}(?:\s?cm)?)\b/i;
 const colourRe = new RegExp(`\\b(${COLOURS.join("|")})\\b`, "i");
 
@@ -25,15 +26,38 @@ const MATERIALS = new Set([
 ]);
 const JOIN = new Set(["and", "&", "with", "-", "/", "·", ","]);
 
+/** Brand words: they never make two listings the same model on their own. */
+const BRANDS = new Set([
+  "chanel","hermès","hermes","louis","vuitton","lv","goyard","dior","christian","bottega","veneta","loewe","prada","celine","céline","gucci",
+  "miu","saint","laurent","ysl","fendi","balenciaga","loro","piana","cartier","van","cleef","arpels","bvlgari","bulgari","tiffany","co.","fred",
+  "buccellati","boucheron","qeelin","harry","winston","chrome","hearts","valentino","givenchy","burberry","zegna","rolex","patek","philippe",
+  "audemars","piguet","richard","mille","de","d'","delvaux","moynat","versace","balmain","chloé","chloe","&",
+]);
+/**
+ * Product-type words. A name made only of brand + these ("Louis Vuitton Vertical Wallet Ivory", "Bag Charm Beige",
+ * "Chanel Top Handle Flap Bag Green Crocodile") says nothing about the model, so it is never grouped with anything.
+ */
+const GENERIC = new Set([
+  "bag","bags","handbag","purse","wallet","wallets","long","vertical","compact","card","cardholder","holder","key","ring","strap","charm",
+  "flap","shoulder","top","handle","hobo","tote","bucket","drawstring","pouch","satchel","clutch","crossbody","chain","cc","shopping",
+  "two-tone","briefcase","box","frame","east","west","minaudière","minaudiere","case","coin","zip","zippy","around","belt","bag.","pochette",
+]);
+
 /**
  * Same model = same name once colours, leather types and hardware are taken out.
  * Anything else that differs (size, shape, "Backpack", "Trunk", a number) makes it a different model.
  */
-export function modelGroupKey(name: string, collection = ""): { key: string; title: string; variant: string } {
-  const raw = (name || "").replace(/\s+/g, " ").trim();
+export function modelGroupKey(name: string, collection = "", id = ""): { key: string; title: string; variant: string } {
+  // the "· KB-CB14" stock code is not part of the model name
+  const raw = (name || "").replace(/\s*·?\s*\bKB-[A-Z0-9-]+\s*$/i, "").replace(/\s+/g, " ").trim();
   const rawEx = raw.replace(/croc[- ](embossed|effect)/gi, "embossed");
-  if (/personali|strap|volume/i.test(collection)) return { key: `${collection}::${raw.toLowerCase()}`, title: raw, variant: "" };
-  const exotic = EXOTIC.test(rawEx) ? (rawEx.match(EXOTIC)![0].toLowerCase().startsWith("himalaya") ? "Himalaya" : "Exotic") : "";
+  // personalised pieces are one-offs: never grouped
+  if (/personali|strap|volume/i.test(collection)) return { key: `${collection}::solo::${id || raw.toLowerCase()}`, title: raw, variant: "" };
+  // exotic skins and non-leather materials change the price, so each one is its own card
+  const ex = (rawEx.match(EXOTIC)?.[0] || "").toLowerCase();
+  const exotic = !ex ? "" : ex.startsWith("himalaya") ? "Himalaya" : /croc|alligator|niloticus|porosus/.test(ex) ? "Crocodile"
+    : /lizard/.test(ex) ? "Lizard" : /python/.test(ex) ? "Python" : /ostrich/.test(ex) ? "Ostrich" : "Exotic";
+  const fabric = [...new Set((raw.match(new RegExp(FABRIC.source, "gi")) || []).map((w) => w[0].toUpperCase() + w.slice(1).toLowerCase()))].join(" ");
   const noHw = raw
     .replace(/\b(gold|silver|rose gold|palladium|ruthenium|light gold|aged silver|gunmetal|black)[- ]?(tone)?\s+hardware\b/gi, " ")
     .replace(/\b(ghw|phw|shw|rghw)\b/gi, " ");
@@ -49,9 +73,32 @@ export function modelGroupKey(name: string, collection = ""): { key: string; tit
     else if (JOIN.has(lw)) continue;
     else keep.push(w);
   }
-  const title = keep.join(" ") + (exotic ? ` · ${exotic}` : "");
+  // no real model word left (only brand / product type / size) → this listing stands alone
+  const modelWords = keep.filter((w) => {
+    const lw = w.toLowerCase().replace(/[(),:]/g, "");
+    return lw && !BRANDS.has(lw) && !GENERIC.has(lw) && !(SIZE.test(lw) && !/^\d+$/.test(lw));
+  });
+  if (!modelWords.length) return { key: `${collection}::solo::${id || raw.toLowerCase()}`, title: raw, variant: "" };
+  const tag = [exotic, fabric].filter(Boolean).join(" · ");
+  const title = keep.filter((w) => !FABRIC.test(w)).join(" ") + (tag ? ` · ${tag}` : "");
   // the colour / leather / hardware part, as written in the name ("Black Togo Leather Gold Hardware")
   const kept = new Set(keep.map((w) => w.toLowerCase()));
   const variant = raw.split(" ").filter((w) => !kept.has(w.toLowerCase())).join(" ").trim() || raw;
   return { key: `${collection}::${title.toLowerCase()}`, title, variant };
+}
+
+/**
+ * Product type within a brand ("Louis Vuitton Card Holder", "Goyard Vertical Wallet", "Bag Charm"): the name up to its
+ * first colour / material word. Used only to put listings under a shared heading on the pricing screen — every
+ * listing keeps its own card and its own price.
+ */
+export function typeSection(name: string): string {
+  const raw = (name || "").replace(/\s*·?\s*\bKB-[A-Z0-9-]+\s*$/i, "").replace(/\s+/g, " ").trim();
+  const out: string[] = [];
+  for (const w of raw.split(" ")) {
+    const lw = w.toLowerCase().replace(/[(),]/g, "");
+    if ((colourRe.test(lw) && COLOURS.includes(lw)) || MATERIALS.has(lw) || EXOTIC.test(lw) || FABRIC.test(lw)) break;
+    out.push(w);
+  }
+  return out.join(" ") || raw;
 }
