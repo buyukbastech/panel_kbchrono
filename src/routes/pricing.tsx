@@ -145,6 +145,17 @@ function PricingPage() {
     setAll((cur) => cur.filter((p) => !ids.includes(p.id)));
     toast.success(`${label} · ${ids.length} ürün yayında`);
   };
+  /** Jewellery without a price goes live as "price on request" (the site shows that for an empty price). */
+  const publishOnRequest = async (gs: Group[]) => {
+    const ids = gs.flatMap((g) => g.items).filter((i) => !hasPrice(i)).map((i) => i.id);
+    if (!ids.length) return toast.error("Fiyatsız mücevher yok");
+    setBusy("por");
+    const r = await updateProductsServerFn(ids, { status: "yayinda" });
+    setBusy(null);
+    if (!r.success) return toast.error("Yayına alınamadı: " + r.error);
+    setAll((cur) => cur.filter((p) => !ids.includes(p.id)));
+    toast.success(`${ids.length} mücevher "Price on request" olarak yayında`);
+  };
   const shown = list.slice(0, limit);
   // every card of a heading, also the ones past "Daha fazla göster", so the heading's price box reaches all of them
   const fullSec = new Map<string, Group[]>();
@@ -190,6 +201,11 @@ function PricingPage() {
         <>
           <div className="mb-3 flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
             <span>{list.length} kart · {list.reduce((a, g) => a + g.items.length, 0)} ürün · sadece aynı modelin renkleri aynı kartta · başlıktaki kutu: o tipteki fiyatsızların hepsine · Enter ile kaydedilir</span>
+            {col === "Jewellery" && list.some((g) => g.items.some((i) => !hasPrice(i))) ? (
+              <button onClick={() => publishOnRequest(list)} disabled={!!busy} className="inline-flex items-center gap-1.5 rounded-full border border-gold px-4 py-2 text-sm text-gold hover:bg-gold/10 disabled:opacity-50">
+                {busy === "por" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Rocket className="h-4 w-4" />} Fiyatsız {list.flatMap((g) => g.items).filter((i) => !hasPrice(i)).length} mücevheri "Price on request" ile yayına al
+              </button>
+            ) : null}
             {pricedInFilter ? (
               <button onClick={() => publishMany(list, "Bu filtre")} disabled={!!busy} className="ml-auto inline-flex items-center gap-1.5 rounded-full bg-gold px-4 py-2 text-sm font-medium text-black hover:opacity-90 disabled:opacity-50">
                 {busy === "pub:Bu filtre" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Rocket className="h-4 w-4" />} Fiyatı girilen {pricedInFilter} ürünü yayına al
@@ -251,13 +267,19 @@ function GroupCard({ g, busy, onPrice, onPublish }: { g: Group; busy: boolean; o
   }, [g.items.map((i) => i.price).join("|")]);
   const big = g.items[sel] || g.items[0];
   const many = g.items.length > 1;
+  // every photo of the shown product (cover first), so you can tell which piece it is
+  const pics = [...new Set([cover(big), ...(big.images || [])].filter(Boolean))] as string[];
+  const [pic, setPic] = useState(0);
+  const [zoom, setZoom] = useState(false);
+  useEffect(() => setPic(0), [big.id]);
+  const shownPic = pics[pic] || cover(big);
 
   return (
     <div className="flex flex-col overflow-hidden rounded-2xl border border-border bg-card/60">
       <div className="flex gap-3 p-3">
-        <div className="h-36 w-36 flex-none overflow-hidden rounded-xl bg-white">
-          {cover(big) ? <img src={cover(big)} alt="" loading="lazy" className="h-full w-full object-contain" /> : null}
-        </div>
+        <button type="button" onClick={() => shownPic && setZoom(true)} title="Büyüt" className="h-36 w-36 flex-none overflow-hidden rounded-xl bg-white">
+          {shownPic ? <img src={shownPic} alt="" loading="lazy" className="h-full w-full object-contain" /> : null}
+        </button>
         <div className="min-w-0 flex-1">
           <div className="text-[11px] uppercase tracking-wider text-gold/80">{g.collection || "Kategorisiz"}</div>
           <div className="mt-0.5 font-display text-lg leading-tight">{g.title}</div>
@@ -282,6 +304,29 @@ function GroupCard({ g, busy, onPrice, onPublish }: { g: Group; busy: boolean; o
           ) : null}
         </div>
       </div>
+      {pics.length > 1 ? (
+        <div className="flex gap-1.5 overflow-x-auto px-3 pb-3">
+          {pics.map((u, i) => (
+            <button key={u} type="button" onClick={() => setPic(i)} onDoubleClick={() => { setPic(i); setZoom(true); }} title="Göster · çift tık: büyüt"
+              className={`h-14 w-14 flex-none overflow-hidden rounded-md bg-white ring-2 ${i === pic ? "ring-gold" : "ring-transparent"}`}>
+              <img src={u} alt="" loading="lazy" className="h-full w-full object-cover" />
+            </button>
+          ))}
+        </div>
+      ) : null}
+      {zoom ? (
+        <div className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-3 bg-black/85 p-4" onClick={() => setZoom(false)}>
+          <img src={shownPic} alt="" className="max-h-[78vh] max-w-[92vw] rounded-xl bg-white object-contain" />
+          <div className="flex max-w-[92vw] gap-1.5 overflow-x-auto" onClick={(e) => e.stopPropagation()}>
+            {pics.map((u, i) => (
+              <button key={u} type="button" onClick={() => setPic(i)} className={`h-16 w-16 flex-none overflow-hidden rounded-md bg-white ring-2 ${i === pic ? "ring-gold" : "ring-transparent"}`}>
+                <img src={u} alt="" className="h-full w-full object-cover" />
+              </button>
+            ))}
+          </div>
+          <div className="text-xs text-white/70">{big.name} · kapatmak için boş yere dokun</div>
+        </div>
+      ) : null}
       {many ? (
         <div className="max-h-[360px] overflow-y-auto border-t border-border/50">
           {g.items.map((p, i) => (
