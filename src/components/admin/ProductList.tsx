@@ -78,6 +78,39 @@ function StockPill({ product, onChange }: { product: any; onChange: (id: string,
   );
 }
 
+function LimitedPill({ product, onChange }: { product: any; onChange: (id: string, limited: any) => void }) {
+  const lim = product.translations?.metadata?.limited;
+  const on = !!lim;
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button
+          type="button"
+          title="Limited Edition"
+          className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold whitespace-nowrap ${on ? "border-[#C9A96E] bg-[#C9A96E]/15 text-[#A8884F]" : "border-dashed border-border text-muted-foreground/70 hover:text-foreground"}`}
+        >
+          ✦ {on ? `Limited${lim?.no ? " N° " + lim.no : ""}${lim?.hidePrice ? " · fiyat gizli" : ""}` : "Limited"}
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start">
+        {!on ? (
+          <>
+            <DropdownMenuItem onClick={() => onChange(product.id, { hidePrice: false })}>Limited Edition'a ekle (fiyat görünsün)</DropdownMenuItem>
+            <DropdownMenuItem onClick={() => onChange(product.id, { hidePrice: true })}>Limited Edition'a ekle (Price on request)</DropdownMenuItem>
+          </>
+        ) : (
+          <>
+            <DropdownMenuItem onClick={() => onChange(product.id, { ...lim, hidePrice: !lim?.hidePrice })}>
+              {lim?.hidePrice ? "Fiyatı göster" : "Fiyatı gizle (Price on request)"}
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => onChange(product.id, undefined)}>Limited Edition'dan çıkar</DropdownMenuItem>
+          </>
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
 // ─── Action buttons helper ────────────────────────────────────────────────────
 function ActionButtons({
   product,
@@ -171,6 +204,7 @@ function ProductCard({
   onDelete,
   onCopy,
   onStock,
+  onLimited,
 }: {
   product: any;
   view: "products" | "archive";
@@ -179,6 +213,7 @@ function ProductCard({
   onDelete: (id: string) => void;
   onCopy?: () => void;
   onStock?: (id: string, stock: any) => void;
+  onLimited?: (id: string, limited: any) => void;
 }) {
   return (
     <div className="flex items-start gap-3 p-4 border-b border-border/40 last:border-0 hover:bg-surface/40 transition-colors">
@@ -203,6 +238,7 @@ function ProductCard({
           <div className="flex flex-col items-end gap-1.5">
             <StatusBadge status={product.status} />
             {view === "products" && onStock ? <StockPill product={product} onChange={onStock} /> : null}
+            {view === "products" && onLimited ? <LimitedPill product={product} onChange={onLimited} /> : null}
           </div>
         </div>
 
@@ -254,6 +290,19 @@ export function ProductList({
     setProducts((prev) => prev.map((p) => (p.id === id ? { ...p, translations: { ...(p.translations || {}), metadata: { ...(p.translations?.metadata || {}), stock } } } : p)));
     const r = await patchProductMetadataServerFn(id, { stock });
     if (r.success) toast.success("Stok durumu kaydedildi.");
+    else { toast.error("Kaydedilemedi: " + r.error); fetchProducts(); }
+  };
+
+  // Limited Edition: numbers given in order (N° 01, 02 …); the site shows these pieces on /limited-edition
+  const handleLimited = async (id: string, value: any) => {
+    let limited = value;
+    if (value && !value.no) {
+      const used = products.map((p) => parseInt(p.translations?.metadata?.limited?.no, 10)).filter((n) => n > 0);
+      limited = { ...value, no: String((used.length ? Math.max(...used) : 0) + 1).padStart(2, "0") };
+    }
+    setProducts((prev) => prev.map((p) => (p.id === id ? { ...p, translations: { ...(p.translations || {}), metadata: { ...(p.translations?.metadata || {}), limited } } } : p)));
+    const r = await patchProductMetadataServerFn(id, { limited: limited ?? null });
+    if (r.success) toast.success(limited ? "Limited Edition kaydedildi." : "Limited Edition'dan çıkarıldı.");
     else { toast.error("Kaydedilemedi: " + r.error); fetchProducts(); }
   };
 
@@ -381,6 +430,7 @@ export function ProductList({
             onDelete={handleDelete}
             onCopy={preview ? () => openCopy(product) : undefined}
             onStock={preview ? handleStock : undefined}
+            onLimited={handleLimited}
           />
         ))}
       </div>
@@ -428,6 +478,7 @@ export function ProductList({
                   <div className="flex flex-col items-start gap-1.5">
                     <StatusBadge status={product.status} />
                     {view === "products" && preview ? <StockPill product={product} onChange={handleStock} /> : null}
+                    {view === "products" ? <LimitedPill product={product} onChange={handleLimited} /> : null}
                   </div>
                 </TableCell>
                 <TableCell className="py-4 text-[13px] font-medium text-foreground">
