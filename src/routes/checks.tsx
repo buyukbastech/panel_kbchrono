@@ -151,7 +151,7 @@ function ChecksPage() {
       <Dialog open={!!editing} onOpenChange={(o) => !o && setEditing(null)}>
         <DialogContent className="max-w-4xl p-0 bg-transparent border-none shadow-none focus:outline-none [&>button:last-child]:hidden">
           <div className="w-full max-h-[90vh] overflow-y-auto rounded-3xl glass-strong border border-border/40 custom-scrollbar">
-            <div className="sticky top-0 z-20 flex items-center justify-between border-b border-border/40 bg-surface/80 p-4 sm:p-6 backdrop-blur-xl">
+            <div className="sticky top-0 z-20 flex items-center justify-between border-b border-border/40 bg-popover p-4 sm:p-6">
               <div>
                 <DialogTitle className="font-display text-xl sm:text-2xl font-semibold">Ürünü Düzenle</DialogTitle>
                 <DialogDescription className="mt-1 text-[13px] text-muted-foreground">{editing?.name}</DialogDescription>

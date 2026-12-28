@@ -187,7 +187,7 @@ export function Sidebar() {
   }, []);
 
   return (
-    <aside className="hidden lg:flex w-[240px] shrink-0 flex-col border-r border-border bg-sidebar/80 backdrop-blur-xl">
+    <aside className="hidden lg:flex w-[240px] shrink-0 flex-col border-r border-border bg-sidebar/80">
       <SidebarContent archiveCount={archiveCount} />
     </aside>
   );
@@ -216,7 +216,7 @@ export function MobileNav() {
             <Menu className="h-5 w-5" strokeWidth={2} />
           </button>
         </SheetTrigger>
-        <SheetContent side="left" className="p-0 bg-sidebar/95 backdrop-blur-2xl border-r border-border/40 w-[260px]">
+        <SheetContent side="left" className="p-0 bg-sidebar/95 border-r border-border/40 w-[260px]">
           <SidebarContent archiveCount={archiveCount} onItemClick={() => setOpen(false)} />
         </SheetContent>
       </Sheet>

@@ -1,3 +1,4 @@
+import { thumb } from "@/lib/thumb";
 import { useCallback, useRef, useState, useEffect } from "react";
 import { ImagePlus, UploadCloud, X, Star, Cloud, Wand2, Loader2 } from "lucide-react";
 import { toast } from "sonner";
@@ -286,9 +287,11 @@ export function ImageDropzone({ onChange, value = [] }: ImageDropzoneProps) {
                 <div className="relative aspect-square p-2">
                   <div className="relative h-full w-full overflow-hidden rounded-xl gold-ring">
                     <img
-                      src={p.url}
+                      src={thumb(p.url, 320)}
                       alt={p.name}
-                      className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110"
+                      loading="lazy"
+                      decoding="async"
+                      className="h-full w-full object-cover"
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-background via-background/20 to-transparent opacity-60 group-hover:opacity-90 transition-opacity" />
                   </div>

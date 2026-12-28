@@ -1,4 +1,5 @@
-import { fetchAllProducts } from "@/lib/products-server";
+import { thumb } from "@/lib/thumb";
+import { watchProducts } from "@/lib/product-cache";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState, useEffect } from "react";
 import { Search, Bell, Settings, TrendingUp, TrendingDown, Watch, Rocket, FileText, Archive } from "lucide-react";
@@ -34,9 +35,8 @@ function DashboardOverview() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    async function fetchStats() {
+    function fetchStats(data: any[]) {
       try {
-        const data = await fetchAllProducts();
 
         if (data) {
           const total = data.length;
@@ -73,7 +73,7 @@ function DashboardOverview() {
       }
     }
 
-    fetchStats();
+    return watchProducts(fetchStats);
   }, []);
 
   return (
@@ -85,7 +85,7 @@ function DashboardOverview() {
       <Sidebar />
 
       <main className="flex-1 min-w-0 relative">
-        <header className="sticky top-0 z-20 border-b border-border bg-background/70 backdrop-blur-2xl">
+        <header className="sticky top-0 z-20 border-b border-border bg-background/70">
           <div className="flex items-center justify-between gap-4 px-4 lg:px-8 py-3.5">
             <div className="flex items-center gap-3 flex-1">
               <MobileNav />
@@ -174,7 +174,7 @@ function DashboardOverview() {
                   stats.topProducts.map((p: any, idx: number) => (
                     <div key={p.id} className="flex items-center gap-5 group hover:bg-surface/30 p-2 -m-2 rounded-2xl transition-all">
                       <div className="relative h-16 w-16 rounded-xl border border-border overflow-hidden bg-surface-elevated shrink-0">
-                        <img src={p.image} alt={p.name} className="h-full w-full object-cover group-hover:scale-110 transition-transform duration-500" />
+                        <img src={thumb(p.image)} alt={p.name} loading="lazy" decoding="async" className="h-full w-full object-cover" />
                         <div className="absolute top-1 left-1 h-5 w-5 rounded-md bg-gold/90 text-primary-foreground flex items-center justify-center text-[10px] font-bold">
                           #{idx + 1}
                         </div>
@@ -203,7 +203,7 @@ function DashboardOverview() {
                   {stats.weekNew.slice(0, 24).map((p: any) => (
                     <div key={p.id} className="w-24 shrink-0 text-center">
                       <div className="h-24 w-24 rounded-xl border border-border bg-white/95 p-1.5">
-                        <img src={p.image} alt="" className="h-full w-full object-contain" />
+                        <img src={thumb(p.image, 200)} alt="" loading="lazy" decoding="async" className="h-full w-full object-contain" />
                       </div>
                       <p className="mt-1.5 line-clamp-2 text-[10.5px] text-muted-foreground">{p.name}</p>
                     </div>

@@ -1,3 +1,4 @@
+import { thumb } from "@/lib/thumb";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { Loader2, MessageCircle, Plus, ReceiptText, Trash2, X } from "lucide-react";
@@ -126,7 +127,7 @@ function OrdersPage() {
                 const wa = waLink(o.phone);
                 return (
                   <div key={o.id} className="flex flex-wrap items-center gap-3 p-4 hover:bg-surface/60">
-                    <div className="h-14 w-14 shrink-0 rounded-lg bg-white p-1">{imgOf(o.product_id) ? <img src={imgOf(o.product_id)} alt="" className="h-full w-full object-contain" /> : null}</div>
+                    <div className="h-14 w-14 shrink-0 rounded-lg bg-white p-1">{imgOf(o.product_id) ? <img src={thumb(imgOf(o.product_id))} alt="" loading="lazy" className="h-full w-full object-contain" /> : null}</div>
                     <button type="button" onClick={() => { setEdit({ ...o }); setPq(""); }} className="min-w-[180px] flex-1 text-left">
                       <div className="text-[14px] font-semibold">{o.customer}{o.city ? <span className="font-normal text-muted-foreground"> · {o.city}</span> : null}</div>
                       <div className="text-[12px] text-muted-foreground">{o.product_name || "—"}</div>
@@ -180,7 +181,7 @@ function OrdersPage() {
                     <div className="mt-1 max-h-56 overflow-y-auto rounded-xl border border-border bg-background normal-case tracking-normal">
                       {matches.map((p) => (
                         <button key={p.id} type="button" onClick={() => { setEdit({ ...edit, product_id: p.id, product_name: p.name, price: edit.price || String(p.price || "") }); setPq(""); }} className="flex w-full items-center gap-2 p-2 text-left text-[13px] text-foreground hover:bg-surface">
-                          <img src={p.image} alt="" className="h-9 w-9 rounded bg-white object-contain" />
+                          <img src={thumb(p.image, 80)} alt="" loading="lazy" className="h-9 w-9 rounded bg-white object-contain" />
                           <span className="truncate">{p.name}</span>
                         </button>
                       ))}

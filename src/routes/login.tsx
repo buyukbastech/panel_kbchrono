@@ -60,7 +60,7 @@ function LoginPage() {
     <div className="relative flex min-h-screen items-center justify-center bg-background text-foreground overflow-hidden">
       {/* Unauthorized Alert Modal */}
       {showUnauthorizedModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-background/80 backdrop-blur-sm animate-in fade-in duration-200">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-background/80 animate-in fade-in duration-200">
           <div className="relative w-full max-w-sm rounded-[24px] border border-border/50 bg-background p-6 shadow-2xl shadow-rose-500/10 animate-in zoom-in-95 duration-200">
             <button
               onClick={() => setShowUnauthorizedModal(false)}
@@ -106,7 +106,7 @@ function LoginPage() {
         </div>
 
         {/* Login Form Card */}
-        <div className="relative rounded-3xl border border-border/50 bg-surface/50 backdrop-blur-xl p-8 shadow-2xl">
+        <div className="relative rounded-3xl border border-border/50 bg-surface/50 p-8 shadow-2xl">
           <form onSubmit={handleLogin} className="space-y-6">
             <div className="space-y-1.5">
               <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground ml-1">

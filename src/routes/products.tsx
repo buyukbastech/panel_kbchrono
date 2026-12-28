@@ -17,9 +17,6 @@ import {
   DialogClose,
 } from "@/components/ui/dialog";
 import { X, FileSpreadsheet, FileText, Upload } from "lucide-react";
-import * as XLSX from "xlsx";
-import { jsPDF } from "jspdf";
-import autoTable from "jspdf-autotable";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -83,6 +80,7 @@ function ProductsPage() {
         "Görseller": Array.isArray(p.images) && p.images.length > 0 ? p.images.join(", ") : (p.image || "")
       }));
 
+      const XLSX = await import("xlsx");
       const worksheet = XLSX.utils.json_to_sheet(data);
       const workbook = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(workbook, worksheet, "Ürünler");
@@ -101,6 +99,8 @@ function ProductsPage() {
       const result = await getProductsServerFn();
       if (!result.success || !result.data) throw new Error(result.error);
 
+      const { jsPDF } = await import("jspdf");
+      const { default: autoTable } = await import("jspdf-autotable");
       const doc = new jsPDF();
       doc.text("kbchrono Ürün Listesi", 14, 15);
       
@@ -145,7 +145,7 @@ function ProductsPage() {
       <Sidebar />
 
       <main className="flex-1 min-w-0 relative">
-        <header className="sticky top-0 z-20 border-b border-border bg-background/70 backdrop-blur-2xl">
+        <header className="sticky top-0 z-20 border-b border-border bg-background/70">
           <div className="flex items-center justify-between gap-4 px-4 lg:px-8 py-3.5">
             <div className="flex items-center gap-3 flex-1">
               <MobileNav />
@@ -184,7 +184,7 @@ function ProductsPage() {
                     <Share2 className="h-4 w-4" strokeWidth={2} />
                   </button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-52 bg-surface-elevated/95 backdrop-blur-xl border-border/40 text-foreground">
+                <DropdownMenuContent align="end" className="w-52 bg-surface-elevated/95 border-border/40 text-foreground">
                   <DropdownMenuItem
                     onClick={() => {
                       const url = "https://kunbrands.com/collections";
@@ -206,7 +206,7 @@ function ProductsPage() {
                     <MoreHorizontal className="h-4 w-4" strokeWidth={2} />
                   </button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-48 bg-surface-elevated/95 backdrop-blur-xl border-border/40 text-foreground">
+                <DropdownMenuContent align="end" className="w-48 bg-surface-elevated/95 border-border/40 text-foreground">
                   <DropdownMenuItem 
                     onClick={() => setIsBulkModalOpen(true)}
                     className="flex items-center gap-2 py-2.5 cursor-pointer focus:bg-gold/10 focus:text-gold"
@@ -258,7 +258,7 @@ function ProductsPage() {
         <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
           <DialogContent className="max-w-4xl p-0 bg-transparent border-none shadow-none focus:outline-none [&>button:last-child]:hidden">
             <div className="w-full max-h-[90vh] overflow-y-auto rounded-3xl glass-strong border border-border/40 custom-scrollbar animate-in zoom-in-95 duration-200">
-              <div className="sticky top-0 z-20 p-6 bg-surface/80 backdrop-blur-xl border-b border-border/40 flex items-center justify-between gap-4">
+              <div className="sticky top-0 z-20 p-6 bg-popover border-b border-border/40 flex items-center justify-between gap-4">
                 <div>
                   <DialogTitle className="font-display text-2xl font-semibold">Yeni Ürün Ekle</DialogTitle>
                   <DialogDescription className="text-muted-foreground mt-1 text-[13px]">

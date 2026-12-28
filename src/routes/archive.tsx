@@ -5,9 +5,6 @@ import { Sidebar, MobileNav } from "@/components/admin/Sidebar";
 import { ProductList } from "@/components/admin/ProductList";
 import { UserMenu } from "@/components/admin/UserMenu";
 import { supabase } from "@/lib/supabase";
-import * as XLSX from "xlsx";
-import { jsPDF } from "jspdf";
-import autoTable from "jspdf-autotable";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -63,6 +60,7 @@ function ArchivePage() {
           "Cam": p.crystal
         }));
 
+      const XLSX = await import("xlsx");
       const worksheet = XLSX.utils.json_to_sheet(data);
       const workbook = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(workbook, worksheet, "Arşivlenen Ürünler");
@@ -81,6 +79,8 @@ function ArchivePage() {
       const result = await getProductsServerFn();
       if (!result.success || !result.data) throw new Error(result.error);
 
+      const { jsPDF } = await import("jspdf");
+      const { default: autoTable } = await import("jspdf-autotable");
       const doc = new jsPDF();
       doc.text("kbchrono Arşivlenen Ürün Listesi", 14, 15);
       
@@ -119,7 +119,7 @@ function ArchivePage() {
       <Sidebar />
 
       <main className="flex-1 min-w-0 relative">
-        <header className="sticky top-0 z-20 border-b border-border bg-background/70 backdrop-blur-2xl">
+        <header className="sticky top-0 z-20 border-b border-border bg-background/70">
           <div className="flex items-center justify-between gap-4 px-4 lg:px-8 py-3.5">
             <div className="flex items-center gap-3 flex-1">
               <MobileNav />
@@ -161,7 +161,7 @@ function ArchivePage() {
                     <MoreHorizontal className="h-4 w-4" strokeWidth={2} />
                   </button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-48 bg-surface-elevated/95 backdrop-blur-xl border-border/40 text-foreground">
+                <DropdownMenuContent align="end" className="w-48 bg-surface-elevated/95 border-border/40 text-foreground">
                   <DropdownMenuItem 
                     onClick={handleExportXLSX}
                     disabled={isExporting}

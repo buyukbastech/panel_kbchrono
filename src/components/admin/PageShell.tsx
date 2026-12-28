@@ -10,7 +10,7 @@ export function PageShell({ icon, title, subtitle, actions, children }: { icon: 
       <div className="pointer-events-none fixed bottom-0 right-0 h-[500px] w-[500px] rounded-full bg-gold/10 blur-[120px]" />
       <Sidebar />
       <main className="flex-1 min-w-0 relative">
-        <header className="sticky top-0 z-20 border-b border-border bg-background/70 backdrop-blur-2xl">
+        <header className="sticky top-0 z-20 border-b border-border bg-background/70">
           <div className="flex items-center justify-between gap-4 px-4 lg:px-8 py-3.5">
             <div className="flex items-center gap-3 flex-1">
               <MobileNav />

@@ -37,8 +37,10 @@ const collections = [
   "Breitling",
   "Jacob & Co",
   "Rare Bags",
+  "Limited Edition Bags",
   "Jewellery",
   "Personalization",
+  "Old Money",
   "Clothing & Shoes",
   "Accessories",
   "Belts",
@@ -52,7 +54,7 @@ const collections = [
   "Home Accessories",
 ];
 const NEW_COLLECTIONS = collections.slice(collections.indexOf("Clothing & Shoes"));
-const NON_WATCH = ["Rare Bags", "Jewellery", "Personalization", "Old Money", ...NEW_COLLECTIONS];
+const NON_WATCH = ["Rare Bags", "Limited Edition Bags", "Jewellery", "Personalization", "Old Money", ...NEW_COLLECTIONS];
 
 /** Size lists. Each box cycles: empty (not shown) → in stock (black) → sold out (grey) → empty. */
 const SIZE_GROUPS: Array<{ key: string; title: string; sizes: string[]; for: string[] }> = [
@@ -347,7 +349,7 @@ export function ProductForm({ initialData, onSuccess }: ProductFormProps) {
     <form className="space-y-8" onSubmit={handleSubmit}>
       {/* Language Switcher + Auto Translate Button */}
       <div className="flex flex-wrap items-center gap-3">
-        <div className="flex items-center gap-2 p-1 bg-surface-elevated/50 backdrop-blur-md border border-border/40 rounded-2xl">
+        <div className="flex items-center gap-2 p-1 bg-surface-elevated/50 border border-border/40 rounded-2xl">
           {languages.map((lang) => (
             <button
               key={lang.code}
@@ -472,7 +474,7 @@ export function ProductForm({ initialData, onSuccess }: ProductFormProps) {
                 <SelectTrigger className="w-full rounded-xl border border-border bg-input/60 px-4 py-3.5 h-auto text-sm text-foreground focus:ring-2 focus:ring-gold/20 focus:border-gold/60 transition-all">
                   <SelectValue placeholder="Bir koleksiyon seçin…" />
                 </SelectTrigger>
-                <SelectContent className="bg-surface-elevated/95 backdrop-blur-xl border-border/40 text-foreground">
+                <SelectContent className="bg-surface-elevated/95 border-border/40 text-foreground">
                   {collections.map((c) => (
                     <SelectItem
                       key={c}
@@ -635,7 +637,7 @@ export function ProductForm({ initialData, onSuccess }: ProductFormProps) {
               <SelectTrigger className="w-full rounded-xl border border-border bg-input/60 px-4 py-3 h-auto text-sm text-foreground focus:ring-2 focus:ring-gold/20 focus:border-gold/60 transition-all">
                 <SelectValue placeholder="Konsept seçin…" />
               </SelectTrigger>
-              <SelectContent className="bg-surface-elevated/95 backdrop-blur-xl border-border/40 text-foreground">
+              <SelectContent className="bg-surface-elevated/95 border-border/40 text-foreground">
                 {["Lifestyle", "Sports", "Aviation"].map((item) => (
                   <SelectItem key={item} value={item} className="focus:bg-gold/10 focus:text-gold transition-colors cursor-pointer py-2.5">
                     {item}
@@ -659,7 +661,7 @@ export function ProductForm({ initialData, onSuccess }: ProductFormProps) {
               <SelectTrigger className="w-full rounded-xl border border-border bg-input/60 px-4 py-3 h-auto text-sm text-foreground focus:ring-2 focus:ring-gold/20 focus:border-gold/60 transition-all">
                 <SelectValue placeholder="Cinsiyet seçin…" />
               </SelectTrigger>
-              <SelectContent className="bg-surface-elevated/95 backdrop-blur-xl border-border/40 text-foreground">
+              <SelectContent className="bg-surface-elevated/95 border-border/40 text-foreground">
                 {["Erkek", "Kadın", "Unisex"].map((item) => (
                   <SelectItem key={item} value={item} className="focus:bg-gold/10 focus:text-gold transition-colors cursor-pointer py-2.5">
                     {item}
@@ -683,7 +685,7 @@ export function ProductForm({ initialData, onSuccess }: ProductFormProps) {
               <SelectTrigger className="w-full rounded-xl border border-border bg-input/60 px-4 py-3 h-auto text-sm text-foreground focus:ring-2 focus:ring-gold/20 focus:border-gold/60 transition-all">
                 <SelectValue placeholder="Tip seçin…" />
               </SelectTrigger>
-              <SelectContent className="bg-surface-elevated/95 backdrop-blur-xl border-border/40 text-foreground">
+              <SelectContent className="bg-surface-elevated/95 border-border/40 text-foreground">
                 {["Automatic", "Manual Winding", "Chronograph"].map((item) => (
                   <SelectItem key={item} value={item} className="focus:bg-gold/10 focus:text-gold transition-colors cursor-pointer py-2.5">
                     {item}
@@ -707,7 +709,7 @@ export function ProductForm({ initialData, onSuccess }: ProductFormProps) {
               <SelectTrigger className="w-full rounded-xl border border-border bg-input/60 px-4 py-3 h-auto text-sm text-foreground focus:ring-2 focus:ring-gold/20 focus:border-gold/60 transition-all">
                 <SelectValue placeholder="Materyal seçin…" />
               </SelectTrigger>
-              <SelectContent className="bg-surface-elevated/95 backdrop-blur-xl border-border/40 text-foreground">
+              <SelectContent className="bg-surface-elevated/95 border-border/40 text-foreground">
                 {["Carbon", "Ceramic", "Rose Gold", "Titanium", "White Gold", "Yellow Gold", "Steel"].map((item) => (
                   <SelectItem key={item} value={item} className="focus:bg-gold/10 focus:text-gold transition-colors cursor-pointer py-2.5">
                     {item}
@@ -731,7 +733,7 @@ export function ProductForm({ initialData, onSuccess }: ProductFormProps) {
               <SelectTrigger className="w-full rounded-xl border border-border bg-input/60 px-4 py-3 h-auto text-sm text-foreground focus:ring-2 focus:ring-gold/20 focus:border-gold/60 transition-all">
                 <SelectValue placeholder="Renk seçin…" />
               </SelectTrigger>
-              <SelectContent className="bg-surface-elevated/95 backdrop-blur-xl border-border/40 text-foreground">
+              <SelectContent className="bg-surface-elevated/95 border-border/40 text-foreground">
                 {["Black", "Blue", "Gold", "Green", "Grey", "Orange", "Red", "White", "Skeleton"].map((item) => (
                   <SelectItem key={item} value={item} className="focus:bg-gold/10 focus:text-gold transition-colors cursor-pointer py-2.5">
                     {item}

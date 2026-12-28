@@ -1,3 +1,4 @@
+import { thumb } from "@/lib/thumb";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -279,7 +280,7 @@ function GroupCard({ g, busy, onPrice, onPublish }: { g: Group; busy: boolean; o
     <div className="flex flex-col overflow-hidden rounded-2xl border border-border bg-card/60">
       <div className="flex gap-3 p-3">
         <button type="button" onClick={() => shownPic && setZoom(true)} title="Büyüt" className="h-36 w-36 flex-none overflow-hidden rounded-xl bg-white">
-          {shownPic ? <img src={shownPic} alt="" loading="lazy" className="h-full w-full object-contain" /> : null}
+          {shownPic ? <img src={thumb(shownPic, 480)} alt="" loading="lazy" decoding="async" className="h-full w-full object-contain" /> : null}
         </button>
         <div className="min-w-0 flex-1">
           <div className="text-[11px] uppercase tracking-wider text-gold/80">{g.collection || "Kategorisiz"}</div>
@@ -310,7 +311,7 @@ function GroupCard({ g, busy, onPrice, onPublish }: { g: Group; busy: boolean; o
           {pics.map((u, i) => (
             <button key={u} type="button" onClick={() => setPic(i)} onDoubleClick={() => { setPic(i); setZoom(true); }} title="Göster · çift tık: büyüt"
               className={`h-14 w-14 flex-none overflow-hidden rounded-md bg-white ring-2 ${i === pic ? "ring-gold" : "ring-transparent"}`}>
-              <img src={u} alt="" loading="lazy" className="h-full w-full object-cover" />
+              <img src={thumb(u, 120)} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
             </button>
           ))}
         </div>
@@ -321,7 +322,7 @@ function GroupCard({ g, busy, onPrice, onPublish }: { g: Group; busy: boolean; o
           <div className="flex max-w-[92vw] gap-1.5 overflow-x-auto" onClick={(e) => e.stopPropagation()}>
             {pics.map((u, i) => (
               <button key={u} type="button" onClick={() => setPic(i)} className={`h-16 w-16 flex-none overflow-hidden rounded-md bg-white ring-2 ${i === pic ? "ring-gold" : "ring-transparent"}`}>
-                <img src={u} alt="" className="h-full w-full object-cover" />
+                <img src={thumb(u, 120)} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
               </button>
             ))}
           </div>
@@ -347,7 +348,7 @@ function VariantRow({ p, active, onShow, onPrice }: { p: P & { variant: string }
   return (
     <div className={`flex items-center gap-3 border-b border-border/30 px-3 py-2 ${active ? "bg-gold/10" : ""}`}>
       <button type="button" onClick={onShow} className="h-14 w-14 flex-none overflow-hidden rounded-lg bg-white" title="Büyük göster">
-        {cover(p) ? <img src={cover(p)} alt="" loading="lazy" className="h-full w-full object-contain" /> : null}
+        {cover(p) ? <img src={thumb(cover(p), 160)} alt="" loading="lazy" decoding="async" className="h-full w-full object-contain" /> : null}
       </button>
       <button type="button" onClick={onShow} className="min-w-0 flex-1 text-left">
         <div className="truncate text-sm">{p.variant}</div>

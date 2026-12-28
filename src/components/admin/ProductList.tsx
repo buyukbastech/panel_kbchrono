@@ -1,3 +1,4 @@
+import { thumb } from "@/lib/thumb";
 import {
   Table,
   TableBody,
@@ -14,9 +15,9 @@ import { usePreview } from "@/lib/preview";
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { GROUPS, groupOf, brandOf } from "@/lib/product-groups";
+import { watchProducts, refreshProducts, getFullProduct } from "@/lib/product-cache";
 import {
   deleteProductServerFn,
-  getProductsServerFn,
   patchProductMetadataServerFn,
   updateProductStatusServerFn,
 } from "@/lib/products-server";
@@ -30,15 +31,6 @@ import {
 } from "@/components/ui/dialog";
 import { ProductForm } from "./ProductForm";
 
-// Small thumbnails from Supabase (the list used full-size photos, which made scrolling slow)
-const thumb = (url?: string) => {
-  if (!url) return "";
-  return url.includes("/storage/v1/object/public/")
-    ? url.replace("/storage/v1/object/public/", "/storage/v1/render/image/public/") + "?width=112&height=112&resize=contain&quality=70"
-    : url;
-};
-// Products kept in memory between pages, so going back to the list is instant; refreshed quietly in the background.
-let listCache: any[] | null = null;
 
 // ─── Status badge helper ──────────────────────────────────────────────────────
 function StatusBadge({ status }: { status: string }) {
@@ -341,7 +333,9 @@ export function ProductList({
     else { toast.error("Kaydedilemedi: " + r.error); fetchProducts(); }
   };
 
-  const openCopy = (product: any) => {
+  const openCopy = async (light: any) => {
+    let product = light;
+    try { product = await getFullProduct(light.id); } catch { /* fall back to list data */ }
     const { id, created_at, updated_at, slug, image, views_count, ...rest } = product;
     const meta = { ...(product.translations?.metadata || {}) };
     delete meta.stock;
@@ -349,36 +343,29 @@ export function ProductList({
     setCopyFrom({ ...rest, images: [], status: "taslak", translations: { ...(product.translations || {}), metadata: meta } });
   };
 
+  const split = (allData: any[]) =>
+    view === "archive" ? allData.filter((p: any) => p.status === "arsiv") : allData.filter((p: any) => p.status !== "arsiv");
   const fetchProducts = async () => {
-    const split = (allData: any[]) =>
-      view === "archive" ? allData.filter((p: any) => p.status === "arsiv") : allData.filter((p: any) => p.status !== "arsiv");
-    if (listCache) {
-      setProducts(split(listCache));
-      setIsLoading(false);
-    }
     try {
-      const result = await getProductsServerFn();
-      if (result.success && result.data) {
-        const allData = Array.isArray(result.data) ? result.data : [];
-        listCache = allData;
-        setProducts(
-          view === "archive"
-            ? allData.filter((p: any) => p.status === "arsiv")
-            : allData.filter((p: any) => p.status !== "arsiv")
-        );
-      } else {
-        toast.error("Ürünler yüklenemedi: " + result.error);
-      }
+      setProducts(split(await refreshProducts()));
     } catch (err: any) {
-      toast.error("Hata: " + err.message);
+      toast.error("Ürünler yüklenemedi: " + err.message);
     } finally {
       setIsLoading(false);
     }
   };
 
   useEffect(() => {
-    fetchProducts();
-  }, [view, refreshTrigger]);
+    const off = watchProducts((rows) => {
+      setProducts(split(rows));
+      setIsLoading(false);
+    });
+    return () => { off(); };
+  }, [view]);
+  useEffect(() => {
+    if (refreshTrigger) fetchProducts();
+  }, [refreshTrigger]);
+
 
   const handleStatusUpdate = async (id: string, newStatus: string) => {
     try {
@@ -419,15 +406,19 @@ export function ProductList({
     }
   };
 
-  const openEdit = (product: any) => {
-    setEditingProduct(product);
-    setIsEditModalOpen(true);
+  const openEdit = async (product: any) => {
+    try {
+      setEditingProduct(await getFullProduct(product.id));
+      setIsEditModalOpen(true);
+    } catch (e: any) {
+      toast.error("Ürün açılamadı: " + e.message);
+    }
   };
 
   // ── Loading ────────────────────────────────────────────────────────────────
   if (isLoading) {
     return (
-      <div className="flex flex-col items-center justify-center p-20 space-y-4 rounded-2xl border border-border bg-surface/40 backdrop-blur-md">
+      <div className="flex flex-col items-center justify-center p-20 space-y-4 rounded-2xl border border-border bg-surface/40">
         <Loader2 className="h-8 w-8 animate-spin text-gold" />
         <p className="text-sm text-muted-foreground animate-pulse">Ürünler yükleniyor...</p>
       </div>
@@ -621,7 +612,7 @@ export function ProductList({
       <Dialog open={isEditModalOpen} onOpenChange={setIsEditModalOpen}>
         <DialogContent className="max-w-4xl p-0 bg-transparent border-none shadow-none focus:outline-none [&>button:last-child]:hidden">
           <div className="w-full max-h-[90vh] overflow-y-auto rounded-3xl glass-strong border border-border/40 custom-scrollbar animate-in zoom-in-95 duration-200">
-            <div className="sticky top-0 z-20 p-4 sm:p-6 bg-surface/80 backdrop-blur-xl border-b border-border/40 flex items-center justify-between">
+            <div className="sticky top-0 z-20 p-4 sm:p-6 bg-popover border-b border-border/40 flex items-center justify-between">
               <div>
                 <DialogTitle className="font-display text-xl sm:text-2xl font-semibold">Ürünü Düzenle</DialogTitle>
                 <DialogDescription className="text-muted-foreground mt-1 text-[13px]">
@@ -650,7 +641,7 @@ export function ProductList({
       <Dialog open={!!copyFrom} onOpenChange={(o) => !o && setCopyFrom(null)}>
         <DialogContent className="max-w-4xl p-0 bg-transparent border-none shadow-none focus:outline-none [&>button:last-child]:hidden">
           <div className="w-full max-h-[90vh] overflow-y-auto rounded-3xl glass-strong border border-border/40 custom-scrollbar animate-in zoom-in-95 duration-200">
-            <div className="sticky top-0 z-20 p-4 sm:p-6 bg-surface/80 backdrop-blur-xl border-b border-border/40 flex items-center justify-between">
+            <div className="sticky top-0 z-20 p-4 sm:p-6 bg-popover border-b border-border/40 flex items-center justify-between">
               <div>
                 <DialogTitle className="font-display text-xl sm:text-2xl font-semibold">Ürünü Kopyala</DialogTitle>
                 <DialogDescription className="text-muted-foreground mt-1 text-[13px]">

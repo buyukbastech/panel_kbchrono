@@ -15,7 +15,6 @@ import {
   Link2,
   Trash2,
 } from "lucide-react";
-import * as XLSX from "xlsx";
 import { toast } from "sonner";
 import { uploadProductImage } from "@/lib/storage";
 import { processImageWithAIVision } from "@/lib/ai-vision";
@@ -177,7 +176,7 @@ export function BulkExcelModal({
   };
 
   // ── Download sample Excel template with "Görseller" column ─────────────────
-  const handleDownloadTemplate = () => {
+  const handleDownloadTemplate = async () => {
     const sampleData = [
       {
         "Ürün Adı": "Rolex Cosmograph Daytona 126529LN Le Mans",
@@ -212,6 +211,7 @@ export function BulkExcelModal({
       },
     ];
 
+    const XLSX = await import("xlsx");
     const worksheet = XLSX.utils.json_to_sheet(sampleData);
     const workbook = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(workbook, worksheet, "Ürünler");
@@ -227,6 +227,7 @@ export function BulkExcelModal({
 
     try {
       const buffer = await file.arrayBuffer();
+      const XLSX = await import("xlsx");
       const workbook = XLSX.read(buffer, { type: "array" });
       const firstSheetName = workbook.SheetNames[0];
       const worksheet = workbook.Sheets[firstSheetName];
@@ -502,7 +503,7 @@ export function BulkExcelModal({
       <DialogContent className="max-w-5xl p-0 bg-transparent border-none shadow-none focus:outline-none [&>button:last-child]:hidden">
         <div className="w-full max-h-[92vh] overflow-y-auto rounded-3xl glass-strong border border-border/40 custom-scrollbar animate-in zoom-in-95 duration-200">
           {/* Header */}
-          <div className="sticky top-0 z-20 p-6 bg-surface/90 backdrop-blur-xl border-b border-border/40 flex items-center justify-between">
+          <div className="sticky top-0 z-20 p-6 bg-surface/90 border-b border-border/40 flex items-center justify-between">
             <div className="flex items-center gap-3.5">
               <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-gold-soft border border-gold/25">
                 <FileSpreadsheet className="h-5 w-5 text-gold" />
