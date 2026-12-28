@@ -737,10 +737,10 @@ export function BulkExcelModal({
                     <span className="text-xs font-semibold text-foreground">
                       Önizleme ({rows.length} Ürün)
                     </span>
-                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 px-2.5 py-0.5 text-[11px] font-medium text-emerald-400">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 px-2.5 py-0.5 text-[11px] font-medium text-emerald-700">
                       <PlusCircle className="h-3 w-3" /> {newRowsCount} Yeni Eklenecek
                     </span>
-                    <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/10 border border-amber-500/30 px-2.5 py-0.5 text-[11px] font-medium text-amber-400">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/10 border border-amber-500/30 px-2.5 py-0.5 text-[11px] font-medium text-amber-700">
                       <RefreshCw className="h-3 w-3" /> {updateRowsCount} Güncellenecek
                     </span>
                   </div>
@@ -763,11 +763,11 @@ export function BulkExcelModal({
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-2 flex-wrap">
                             {r.existingId ? (
-                              <span className="rounded bg-amber-500/15 border border-amber-500/30 px-1.5 py-0.5 text-[10px] font-mono font-semibold text-amber-400">
+                              <span className="rounded bg-amber-500/15 border border-amber-500/30 px-1.5 py-0.5 text-[10px] font-mono font-semibold text-amber-700">
                                 GÜNCELLE
                               </span>
                             ) : (
-                              <span className="rounded bg-emerald-500/15 border border-emerald-500/30 px-1.5 py-0.5 text-[10px] font-mono font-semibold text-emerald-400">
+                              <span className="rounded bg-emerald-500/15 border border-emerald-500/30 px-1.5 py-0.5 text-[10px] font-mono font-semibold text-emerald-700">
                                 YENİ
                               </span>
                             )}

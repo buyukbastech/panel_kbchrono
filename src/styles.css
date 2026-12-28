@@ -56,79 +56,70 @@
   --font-serif: "Cormorant Garamond", Georgia, serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
 
-  --shadow-luxe: 0 30px 80px -30px oklch(0 0 0 / 0.8);
-  --shadow-soft: 0 8px 30px -12px oklch(0 0 0 / 0.5);
-  --shadow-gold-glow: 0 0 50px -10px oklch(0.78 0.16 78 / 0.55);
-  --gradient-gold: linear-gradient(135deg, oklch(0.85 0.18 80), oklch(0.65 0.2 72));
+  --shadow-luxe: 0 24px 60px -30px rgba(22, 20, 15, 0.28);
+  --shadow-soft: 0 8px 24px -14px rgba(22, 20, 15, 0.22);
+  --shadow-gold-glow: 0 0 30px -12px rgba(168, 136, 79, 0.45);
+  --gradient-gold: linear-gradient(135deg, #C9A96E, #A8884F);
   --gradient-gold-soft: linear-gradient(
     135deg,
     oklch(0.78 0.16 78 / 0.22),
     oklch(0.78 0.16 78 / 0.04)
   );
-  --gradient-surface: linear-gradient(
-    180deg,
-    oklch(0.19 0.03 285 / 0.6),
-    oklch(0.13 0.025 285 / 0.6)
-  );
-  --gradient-mesh: radial-gradient(
-      circle at 12% 8%,
-      oklch(0.78 0.16 78 / 0.22),
-      transparent 45%
-    ),
-    radial-gradient(circle at 88% 92%, oklch(0.85 0.15 82 / 0.18), transparent 50%),
-    radial-gradient(circle at 60% 30%, oklch(0.8 0.12 75 / 0.12), transparent 55%);
+  --gradient-surface: linear-gradient(180deg, #F7F5F1, #F1EEE8);
+  --gradient-mesh: none;
 }
 
 :root {
-  --radius: 0.875rem;
+  --radius: 0.75rem;
 
-  --background: oklch(0.13 0.025 285);
-  --foreground: oklch(0.97 0.01 285);
-  --surface: oklch(0.17 0.03 285);
-  --surface-elevated: oklch(0.21 0.035 285);
+  /* kbchrono.com palette: warm stone background, ink text, antique gold */
+  --background: #EBE8E2;
+  --foreground: #16140F;
+  --surface: #F4F2ED;
+  --surface-elevated: #FAF9F6;
 
-  --card: oklch(0.17 0.03 285);
-  --card-foreground: oklch(0.97 0.01 285);
-  --popover: oklch(0.17 0.03 285);
-  --popover-foreground: oklch(0.97 0.01 285);
+  --card: #F7F5F1;
+  --card-foreground: #16140F;
+  --popover: #FAF9F6;
+  --popover-foreground: #16140F;
 
-  --primary: oklch(0.78 0.16 78);
-  --primary-foreground: oklch(0.99 0.005 78);
-  --gold: oklch(0.85 0.18 80);
-  --gold-soft: oklch(0.92 0.1 82);
-  --gold-muted: oklch(0.78 0.16 78 / 0.16);
+  --primary: #16140F;
+  --primary-foreground: #F3EFE7;
+  --gold: #A8884F;
+  --gold-soft: #C9A96E;
+  --gold-muted: rgba(168, 136, 79, 0.14);
 
-  --secondary: oklch(0.22 0.04 285);
-  --secondary-foreground: oklch(0.97 0.01 285);
-  --muted: oklch(0.2 0.035 285);
-  --muted-foreground: oklch(0.68 0.04 285);
-  --accent: oklch(0.78 0.16 78);
-  --accent-foreground: oklch(0.99 0.005 285);
-  --destructive: oklch(0.65 0.24 18);
-  --destructive-foreground: oklch(0.98 0 0);
-  --border: oklch(1 0 0 / 0.08);
-  --input: oklch(1 0 0 / 0.04);
-  --ring: oklch(0.78 0.16 78);
+  --secondary: #E2DED6;
+  --secondary-foreground: #16140F;
+  --muted: #E4E0D8;
+  --muted-foreground: #7A7266;
+  --accent: #A8884F;
+  --accent-foreground: #FFFFFF;
+  --destructive: #B3261E;
+  --destructive-foreground: #FFFFFF;
+  --border: rgba(22, 20, 15, 0.10);
+  --input: rgba(22, 20, 15, 0.04);
+  --ring: #A8884F;
 
-  --chart-1: oklch(0.85 0.18 80);
-  --chart-2: oklch(0.75 0.15 75);
-  --chart-3: oklch(0.8 0.12 70);
-  --chart-4: oklch(0.7 0.18 85);
-  --chart-5: oklch(0.65 0.2 72);
+  --chart-1: #A8884F;
+  --chart-2: #16140F;
+  --chart-3: #C9A96E;
+  --chart-4: #7A7266;
+  --chart-5: #1F6B45;
 
-  --sidebar: oklch(0.11 0.025 285);
-  --sidebar-foreground: oklch(0.88 0.02 285);
-  --sidebar-primary: oklch(0.78 0.16 78);
-  --sidebar-primary-foreground: oklch(0.99 0.005 78);
-  --sidebar-accent: oklch(1 0 0 / 0.04);
-  --sidebar-accent-foreground: oklch(0.97 0.01 285);
-  --sidebar-border: oklch(1 0 0 / 0.06);
-  --sidebar-ring: oklch(0.78 0.16 78);
+  --sidebar: #E3DFD7;
+  --sidebar-foreground: #3A352C;
+  --sidebar-primary: #16140F;
+  --sidebar-primary-foreground: #F3EFE7;
+  --sidebar-accent: rgba(22, 20, 15, 0.06);
+  --sidebar-accent-foreground: #16140F;
+  --sidebar-border: rgba(22, 20, 15, 0.08);
+  --sidebar-ring: #A8884F;
 }
 
 .dark {
-  --background: oklch(0.13 0.025 285);
-  --foreground: oklch(0.97 0.01 285);
+  --background: #EBE8E2;
+  --foreground: #16140F;
 }
 
 @layer base {
@@ -163,7 +154,7 @@
   }
 
   ::selection {
-    background: oklch(0.78 0.16 78 / 0.35);
+    background: rgba(168, 136, 79, 0.25);
     color: var(--foreground);
   }
 }
@@ -319,7 +310,7 @@
 }
 
 ::selection {
-  background: oklch(0.78 0.16 78 / 0.35);
+  background: rgba(168, 136, 79, 0.25);
 }
 /* Custom Scrollbar */
 .custom-scrollbar::-webkit-scrollbar {

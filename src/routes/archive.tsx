@@ -138,7 +138,7 @@ function ArchivePage() {
         <div className="px-6 lg:px-8 py-8 animate-fade-up">
           <div className="flex items-start justify-between gap-4 flex-wrap mb-8">
             <div className="flex items-center gap-4 min-w-0">
-              <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white/5 border border-white/10 shrink-0">
+              <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-black/[0.04] border border-black/10 shrink-0">
                 <Archive className="h-6 w-6 text-muted-foreground" strokeWidth={1.75} />
               </div>
               <div className="min-w-0">

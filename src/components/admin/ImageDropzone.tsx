@@ -217,7 +217,7 @@ export function ImageDropzone({ onChange, value = [] }: ImageDropzoneProps) {
                 <Wand2 className="h-4 w-4 animate-pulse" /> Akıllı arka plan silme devrede
               </span>
             ) : previews.length > 0 ? (
-              <span className="text-emerald-400 font-medium">+{previews.length} görsel eklendi</span>
+              <span className="text-emerald-700 font-medium">+{previews.length} görsel eklendi</span>
             ) : (
               <>
                 Sürükle & bırak veya{" "}

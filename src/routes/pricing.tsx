@@ -362,7 +362,7 @@ function VariantRow({ p, active, onShow, onPrice }: { p: P & { variant: string }
           placeholder="fiyat"
           className="w-20 border-0 border-b border-dotted border-gold/50 bg-transparent px-1 py-0.5 text-sm outline-none focus:border-gold"
         />
-        {hasPrice(p) ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <span className="w-3.5" />}
+        {hasPrice(p) ? <Check className="h-3.5 w-3.5 text-emerald-700" /> : <span className="w-3.5" />}
       </form>
     </div>
   );

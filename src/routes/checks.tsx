@@ -125,7 +125,7 @@ function ChecksPage() {
                   <div className="text-[15px] font-semibold">{c.title}</div>
                   <div className="text-xs text-muted-foreground mt-0.5">{c.hint}</div>
                 </div>
-                <span className={`shrink-0 rounded-full px-3 py-1 text-sm font-bold ${c.items.length === 0 ? "bg-emerald-500/10 text-emerald-400" : c.tone === "red" ? "bg-rose-500/15 text-rose-300" : "bg-amber-500/15 text-amber-300"}`}>
+                <span className={`shrink-0 rounded-full px-3 py-1 text-sm font-bold ${c.items.length === 0 ? "bg-emerald-500/10 text-emerald-700" : c.tone === "red" ? "bg-rose-500/15 text-rose-300" : "bg-amber-500/15 text-amber-700"}`}>
                   {c.key === "dirty" && !scan.total ? "taranmadı" : c.items.length === 0 ? "✓ temiz" : `${c.items.length} ürün ›`}
                 </span>
               </button>

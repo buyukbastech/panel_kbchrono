@@ -10,11 +10,14 @@ const WARNING_BEFORE    =  2 * 60 * 1000;   // son 2 dakikada uyar
 
 // ─── Route guard ──────────────────────────────────────────────────────────────
 export async function requireAuth() {
-  const { data: { user }, error } = await supabase.auth.getUser();
-  if (!user || error) {
+  // Local design preview only (never set on the live panel)
+  if (import.meta.env.DEV && import.meta.env.VITE_NOAUTH === "1") return { user: { id: "preview" } as any };
+  // Session is read from this device (instant) instead of asking the server on every page change
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session?.user) {
     throw redirect({ to: "/login" });
   }
-  return { user };
+  return { user: session.user };
 }
 
 // ─── Inactivity hook ──────────────────────────────────────────────────────────

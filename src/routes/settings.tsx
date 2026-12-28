@@ -70,7 +70,7 @@ function SettingsPage() {
           <div className="grid gap-8 max-w-4xl">
             {/* Account Section */}
             <section className="rounded-3xl glass-strong border border-border/40 overflow-hidden">
-              <div className="px-7 py-5 border-b border-border/40 bg-white/5 flex items-center gap-3">
+              <div className="px-7 py-5 border-b border-border/40 bg-black/[0.04] flex items-center gap-3">
                 <User className="h-4 w-4 text-gold" />
                 <h3 className="font-display font-semibold">Hesap Bilgileri</h3>
               </div>
@@ -89,7 +89,7 @@ function SettingsPage() {
                         className="w-full rounded-xl border border-border bg-input/40 px-4 py-3 text-sm text-foreground focus:outline-none opacity-80"
                       />
                       <div className="absolute right-3 top-1/2 -translate-y-1/2">
-                        <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+                        <CheckCircle2 className="h-4 w-4 text-emerald-700" />
                       </div>
                     </div>
                   </div>
@@ -107,7 +107,7 @@ function SettingsPage() {
                       />
                       <button 
                         onClick={() => setShowPassword(!showPassword)}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 h-8 w-8 flex items-center justify-center rounded-lg hover:bg-white/10 text-muted-foreground transition-colors"
+                        className="absolute right-3 top-1/2 -translate-y-1/2 h-8 w-8 flex items-center justify-center rounded-lg hover:bg-black/[0.06] text-muted-foreground transition-colors"
                       >
                         {showPassword ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
                       </button>

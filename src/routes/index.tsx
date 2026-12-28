@@ -114,9 +114,9 @@ function DashboardOverview() {
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
               {[
                 { label: "Toplam Ürün", value: stats.total, icon: Watch, color: "text-gold", bg: "bg-gold/10" },
-                { label: "Aktif İlanlar", value: stats.active, icon: Rocket, color: "text-emerald-400", bg: "bg-emerald-400/10" },
-                { label: "Taslaklar", value: stats.draft, icon: FileText, color: "text-amber-400", bg: "bg-amber-400/10" },
-                { label: "Arşiv", value: stats.archive, icon: Archive, color: "text-muted-foreground", bg: "bg-white/5" },
+                { label: "Aktif İlanlar", value: stats.active, icon: Rocket, color: "text-emerald-700", bg: "bg-emerald-400/10" },
+                { label: "Taslaklar", value: stats.draft, icon: FileText, color: "text-amber-700", bg: "bg-amber-400/10" },
+                { label: "Arşiv", value: stats.archive, icon: Archive, color: "text-muted-foreground", bg: "bg-black/[0.04]" },
               ].map((s) => (
                 <div key={s.label} className="rounded-2xl border border-border bg-surface/40 px-6 py-5 hover:border-gold/30 transition-all hover-lift">
                   <div className="flex items-center justify-between mb-4">
@@ -249,7 +249,7 @@ function DashboardOverview() {
 
             <div className="rounded-3xl glass-strong p-6 border border-border flex flex-col min-h-[400px]">
               <h3 className="font-display font-semibold mb-6 flex items-center gap-2">
-                <Rocket className="h-4 w-4 text-emerald-400" />
+                <Rocket className="h-4 w-4 text-emerald-700" />
                 Ürün Dağılımı
               </h3>
               

@@ -12,7 +12,8 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { STOCK_OPTIONS, stockLabel } from "./stock";
 import { usePreview } from "@/lib/preview";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { GROUPS, groupOf, brandOf } from "@/lib/product-groups";
 import {
   deleteProductServerFn,
   getProductsServerFn,
@@ -29,12 +30,22 @@ import {
 } from "@/components/ui/dialog";
 import { ProductForm } from "./ProductForm";
 
+// Small thumbnails from Supabase (the list used full-size photos, which made scrolling slow)
+const thumb = (url?: string) => {
+  if (!url) return "";
+  return url.includes("/storage/v1/object/public/")
+    ? url.replace("/storage/v1/object/public/", "/storage/v1/render/image/public/") + "?width=112&height=112&resize=contain&quality=70"
+    : url;
+};
+// Products kept in memory between pages, so going back to the list is instant; refreshed quietly in the background.
+let listCache: any[] | null = null;
+
 // ─── Status badge helper ──────────────────────────────────────────────────────
 function StatusBadge({ status }: { status: string }) {
   const map: Record<string, { label: string; cls: string }> = {
     taslak:  { label: "TASLAK",  cls: "border-gold/30 bg-gold-muted text-gold" },
-    arsiv:   { label: "ARŞİV",   cls: "border-white/20 bg-white/5 text-muted-foreground" },
-    yayinda: { label: "YAYINDA", cls: "border-emerald-500/30 bg-emerald-500/10 text-emerald-400" },
+    arsiv:   { label: "ARŞİV",   cls: "border-black/15 bg-black/[0.04] text-muted-foreground" },
+    yayinda: { label: "YAYINDA", cls: "border-emerald-500/30 bg-emerald-500/10 text-emerald-700" },
   };
   const { label, cls } = map[status] ?? map.taslak;
   return (
@@ -158,7 +169,7 @@ function ActionButtons({
           {product.status === "taslak" && (
             <button
               onClick={() => onStatusUpdate(product.id, "yayinda")}
-              className={`${btnBase} bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 hover:text-emerald-300 border border-emerald-500/20 px-2.5 gap-1.5 w-auto`}
+              className={`${btnBase} bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-700 hover:text-emerald-700 border border-emerald-500/20 px-2.5 gap-1.5 w-auto`}
               title="Yayınla"
             >
               <Rocket className="h-3.5 w-3.5" />
@@ -167,7 +178,7 @@ function ActionButtons({
           )}
           <button
             onClick={() => onStatusUpdate(product.id, "arsiv")}
-            className={`${btnBase} bg-surface-elevated/60 hover:bg-amber-500/10 text-muted-foreground hover:text-amber-400 border border-border/40 hover:border-amber-500/20`}
+            className={`${btnBase} bg-surface-elevated/60 hover:bg-amber-500/10 text-muted-foreground hover:text-amber-700 border border-border/40 hover:border-amber-500/20`}
             title="Arşivle"
           >
             <Trash2 className="h-4 w-4" />
@@ -177,7 +188,7 @@ function ActionButtons({
         <>
           <button
             onClick={() => onStatusUpdate(product.id, "yayinda")}
-            className={`${btnBase} bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 hover:text-emerald-300 border border-emerald-500/20`}
+            className={`${btnBase} bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-700 hover:text-emerald-700 border border-emerald-500/20`}
             title="Yayına Al"
           >
             <RefreshCw className="h-3.5 w-3.5" />
@@ -218,13 +229,14 @@ function ProductCard({
   return (
     <div className="flex items-start gap-3 p-4 border-b border-border/40 last:border-0 hover:bg-surface/40 transition-colors">
       {/* Image - Transparan & Havada Süzülen Efekt */}
-      <div className="h-14 w-14 rounded-xl border border-gold/20 overflow-hidden bg-transparent shrink-0 flex items-center justify-center relative group-hover:scale-110 transition-transform duration-500">
-        <div className="absolute inset-0 bg-gold/5 blur-xl rounded-full opacity-50" />
+      <div className="h-14 w-14 rounded-xl border border-gold/20 overflow-hidden bg-transparent shrink-0 flex items-center justify-center relative">
+        
         <img
-          src={product.image || "https://images.unsplash.com/photo-1614164185128-e4ec99c436d7?auto=format&fit=crop&q=80&w=100&h=100"}
+          src={thumb(product.image)}
+          loading="lazy"
+          decoding="async"
           alt={product.name}
-          className="h-[120%] w-[120%] object-contain drop-shadow-[0_8px_16px_rgba(0,0,0,0.6)]"
-          style={{ imageRendering: "auto", filter: "contrast(1.05) saturate(1.05)" }}
+          className="h-full w-full object-contain p-0.5"
         />
       </div>
 
@@ -284,6 +296,29 @@ export function ProductList({
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [query, setQuery] = useState(() => new URLSearchParams(window.location.search).get("q") || "");
   const [copyFrom, setCopyFrom] = useState<any>(null);
+  // Product groups (Saatler, Çantalar, …) and brands inside a group; kept in the address so "back" returns to the same place
+  const sp = new URLSearchParams(window.location.search);
+  const [group, setGroupState] = useState<string>(() => sp.get("g") || "");
+  const [brand, setBrandState] = useState<string>(() => sp.get("b") || "");
+  const [stat, setStat] = useState<string>("");
+  const setParam = (k: string, v: string) => {
+    const u = new URL(window.location.href);
+    v ? u.searchParams.set(k, v) : u.searchParams.delete(k);
+    window.history.replaceState(null, "", u.toString());
+  };
+  const setGroup = (g: string) => { setGroupState(g); setBrandState(""); setParam("g", g); setParam("b", ""); };
+  const setBrand = (b: string) => { setBrandState(b); setParam("b", b); };
+  // Draw rows in batches as you scroll (thousands of rows at once made the page heavy)
+  const [limit, setLimit] = useState(60);
+  const sentinel = useRef<HTMLDivElement | null>(null);
+  useEffect(() => setLimit(60), [query, view, group, brand, stat]);
+  useEffect(() => {
+    const el = sentinel.current;
+    if (!el) return;
+    const io = new IntersectionObserver((e) => e[0].isIntersecting && setLimit((n) => n + 120), { rootMargin: "1200px" });
+    io.observe(el);
+    return () => io.disconnect();
+  });
   const preview = usePreview();
 
   const handleStock = async (id: string, stock: any) => {
@@ -315,10 +350,17 @@ export function ProductList({
   };
 
   const fetchProducts = async () => {
+    const split = (allData: any[]) =>
+      view === "archive" ? allData.filter((p: any) => p.status === "arsiv") : allData.filter((p: any) => p.status !== "arsiv");
+    if (listCache) {
+      setProducts(split(listCache));
+      setIsLoading(false);
+    }
     try {
       const result = await getProductsServerFn();
       if (result.success && result.data) {
         const allData = Array.isArray(result.data) ? result.data : [];
+        listCache = allData;
         setProducts(
           view === "archive"
             ? allData.filter((p: any) => p.status === "arsiv")
@@ -395,19 +437,60 @@ export function ProductList({
   // ── Empty ──────────────────────────────────────────────────────────────────
   if (products.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center p-20 space-y-3 rounded-2xl border border-border bg-surface/40 backdrop-blur-md text-muted-foreground">
+      <div className="flex flex-col items-center justify-center p-20 space-y-3 rounded-2xl border border-border bg-surface/40 text-muted-foreground">
         <p className="text-sm">Henüz ürün eklenmemiş.</p>
       </div>
     );
   }
 
   const q = query.trim().toLowerCase();
-  const shown = q
-    ? products.filter((p: any) => `${p.name || ""} ${p.sku || ""} ${p.collection || ""}`.toLowerCase().includes(q))
-    : products;
+  const groupCards = [
+    ...GROUPS.map((g) => ({ key: g.key, label: g.label })),
+  ]
+    .map((g) => {
+      const list = products.filter((p: any) => groupOf(p) === g.key);
+      return { ...g, count: list.length, drafts: list.filter((p: any) => p.status === "taslak").length, cover: list.find((p: any) => p.image)?.image };
+    })
+    .filter((g) => g.count > 0);
+  const inGroup = group ? products.filter((p: any) => groupOf(p) === group) : products;
+  const brands = (() => {
+    if (!group) return [] as Array<[string, number]>;
+    const m = new Map<string, number>();
+    for (const p of inGroup) { const b = brandOf(p.name); m.set(b, (m.get(b) || 0) + 1); }
+    return [...m.entries()].sort((a, b) => b[1] - a[1]);
+  })();
+  const matched = inGroup.filter(
+    (p: any) =>
+      (!brand || brandOf(p.name) === brand) &&
+      (!stat || p.status === stat) &&
+      (!q || `${p.name || ""} ${p.sku || ""} ${p.collection || ""}`.toLowerCase().includes(q))
+  );
+  const shown = matched.slice(0, limit);
 
+  const chip = (on: boolean) =>
+    `shrink-0 rounded-full border px-3.5 py-1.5 text-[12px] whitespace-nowrap transition-colors ${on ? "border-foreground bg-foreground text-background" : "border-border bg-card hover:border-gold/50"}`;
   return (
-    <div className="rounded-2xl border border-border bg-surface/40 backdrop-blur-md overflow-hidden animate-fade-up">
+    <div className="space-y-4">
+    {view === "products" ? (
+      <div className="-mx-1 flex gap-2.5 overflow-x-auto px-1 pb-1 lg:mx-0 lg:grid lg:grid-cols-6 lg:overflow-visible lg:px-0">
+        <button type="button" onClick={() => setGroup("")} className={`flex w-[150px] shrink-0 items-center gap-3 rounded-2xl border p-3 text-left transition-colors lg:w-auto ${!group ? "border-foreground bg-card shadow-soft" : "border-border bg-card/60 hover:border-gold/50"}`}>
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gold-muted font-serif text-lg text-gold">∑</div>
+          <div className="min-w-0"><div className="truncate text-[13px] font-semibold">Tümü</div><div className="text-[11px] text-muted-foreground">{products.length} ürün</div></div>
+        </button>
+        {groupCards.map((g) => (
+          <button key={g.key} type="button" onClick={() => setGroup(g.key)} className={`flex w-[170px] shrink-0 items-center gap-3 rounded-2xl border p-3 text-left transition-colors lg:w-auto ${group === g.key ? "border-foreground bg-card shadow-soft" : "border-border bg-card/60 hover:border-gold/50"}`}>
+            <div className="h-11 w-11 shrink-0 overflow-hidden rounded-xl bg-background">
+              {g.cover ? <img src={thumb(g.cover)} alt="" loading="lazy" decoding="async" className="h-full w-full object-contain p-1" /> : null}
+            </div>
+            <div className="min-w-0">
+              <div className={`text-[13px] font-semibold leading-tight ${g.key === "yok" ? "text-rose-700" : ""}`}>{g.label}</div>
+              <div className="mt-0.5 text-[11px] leading-tight text-muted-foreground">{g.count} ürün{g.drafts ? <span className="block text-gold">{g.drafts} taslak</span> : null}</div>
+            </div>
+          </button>
+        ))}
+      </div>
+    ) : null}
+    <div className="rounded-2xl border border-border bg-surface/40 overflow-hidden animate-fade-up">
       <div className="border-b border-border/40 p-3 sm:p-4">
         <input
           type="search"
@@ -416,6 +499,24 @@ export function ProductList({
           placeholder="Ürün ara (isim, SKU veya koleksiyon)…"
           className="w-full rounded-xl border border-border/60 bg-surface-elevated/60 px-4 py-2.5 text-sm outline-none focus:border-gold/50"
         />
+        {view === "products" ? (
+          <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
+            {[["", "Hepsi"], ["yayinda", "Yayında"], ["taslak", "Taslak"]].map(([k, l]) => (
+              <button key={k} type="button" onClick={() => setStat(k)} className={chip(stat === k)}>{l}</button>
+            ))}
+            {brands.length > 1 ? <span className="mx-1 w-px shrink-0 bg-border" /> : null}
+            {brands.length > 1 ? (
+              <>
+                <button type="button" onClick={() => setBrand("")} className={chip(!brand)}>Tüm markalar</button>
+                {brands.map(([b, n]) => (
+                  <button key={b} type="button" onClick={() => setBrand(b)} className={chip(brand === b)}>
+                    {b} <span className="opacity-60">{n}</span>
+                  </button>
+                ))}
+              </>
+            ) : null}
+          </div>
+        ) : null}
       </div>
 
       {/* ── MOBILE: card list (hidden on lg+) ────────────────────────────────── */}
@@ -454,13 +555,14 @@ export function ProductList({
               <TableRow key={product.id} className="group hover:bg-surface/60 border-border/40 transition-colors">
                 <TableCell className="py-4 pl-6">
                   {/* Image - Transparan & Havada Süzülen Efekt */}
-                  <div className="h-14 w-14 rounded-xl border border-gold/20 overflow-hidden bg-transparent flex items-center justify-center relative group-hover:scale-110 transition-transform duration-500">
-                    <div className="absolute inset-0 bg-gold/5 blur-xl rounded-full opacity-50" />
+                  <div className="h-14 w-14 rounded-xl border border-gold/20 overflow-hidden bg-transparent flex items-center justify-center relative">
+                    
                     <img
-                      src={product.image || "https://images.unsplash.com/photo-1614164185128-e4ec99c436d7?auto=format&fit=crop&q=80&w=100&h=100"}
+                      src={thumb(product.image)}
+          loading="lazy"
+          decoding="async"
                       alt={product.name}
-                      className="h-[120%] w-[120%] object-contain drop-shadow-[0_8px_16px_rgba(0,0,0,0.6)]"
-                      style={{ imageRendering: "auto", filter: "contrast(1.05) saturate(1.05)" }}
+                      className="h-full w-full object-contain p-0.5"
                     />
                   </div>
                 </TableCell>
@@ -506,23 +608,13 @@ export function ProductList({
           </TableBody>
         </Table>
       </div>
+      {shown.length < matched.length ? <div ref={sentinel} className="py-6 text-center text-xs text-muted-foreground">Yükleniyor…</div> : null}
 
       {/* ── Footer ────────────────────────────────────────────────────────────── */}
       <div className="flex items-center justify-between px-4 sm:px-6 py-4 bg-surface-elevated/20 border-t border-border/40">
         <p className="text-[11px] text-muted-foreground font-medium tracking-wide">
-          <span className="text-gold font-bold">{shown.length}</span> ürün gösteriliyor
+          <span className="text-gold font-bold">{matched.length}</span> ürün
         </p>
-        <div className="flex items-center gap-1.5">
-          <button className="px-3 py-1.5 rounded-lg border border-border bg-surface-elevated/50 text-[11px] font-medium text-muted-foreground hover:text-gold hover:border-gold/30 transition-all disabled:opacity-50">
-            Önceki
-          </button>
-          <button className="h-7 w-7 flex items-center justify-center rounded-lg bg-gradient-gold text-[11px] font-bold text-primary-foreground shadow-gold-glow">
-            1
-          </button>
-          <button className="px-3 py-1.5 rounded-lg border border-border bg-surface-elevated/50 text-[11px] font-medium text-muted-foreground hover:text-gold hover:border-gold/30 transition-all disabled:opacity-50">
-            Sonraki
-          </button>
-        </div>
       </div>
 
       {/* ── Edit Modal ────────────────────────────────────────────────────────── */}
@@ -585,6 +677,7 @@ export function ProductList({
           </div>
         </DialogContent>
       </Dialog>
+    </div>
     </div>
   );
 }

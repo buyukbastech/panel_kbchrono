@@ -39,6 +39,21 @@ export interface WatchProduct extends CreateProductInput {
 // Supabase returns at most 1000 rows per request, so read all products page by page.
 export const fetchAllProducts = async (columns = '*') => {
   const pageSize = 1000;
+  // Fetch all pages at the same time (was one after another)
+  const { count } = await supabase.from('products').select('id', { count: 'exact', head: true });
+  if (count && count > 0) {
+    const pages = await Promise.all(
+      Array.from({ length: Math.ceil(count / pageSize) + 1 }, (_, i) =>
+        supabase.from('products').select(columns)
+          .order('created_at', { ascending: false }).order('id', { ascending: true })
+          .range(i * pageSize, i * pageSize + pageSize - 1)
+      )
+    );
+    if (!pages.some((r) => r.error)) {
+      const seen = new Set<string>();
+      return pages.flatMap((r) => (r.data || []) as any[]).filter((p: any) => (seen.has(p.id) ? false : (seen.add(p.id), true)));
+    }
+  }
   const all: any[] = [];
   for (let from = 0; ; from += pageSize) {
     const { data, error } = await supabase

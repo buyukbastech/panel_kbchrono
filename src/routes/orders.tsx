@@ -13,10 +13,10 @@ export const Route = createFileRoute("/orders")({
 });
 
 const STATUSES: { key: OrderStatus; label: string; cls: string }[] = [
-  { key: "kapora", label: "Kapora alındı", cls: "bg-amber-500/15 text-amber-300 border-amber-500/30" },
+  { key: "kapora", label: "Kapora alındı", cls: "bg-amber-500/15 text-amber-700 border-amber-500/30" },
   { key: "yolda", label: "Yolda", cls: "bg-sky-500/15 text-sky-300 border-sky-500/30" },
-  { key: "teslim", label: "Teslim edildi", cls: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30" },
-  { key: "iptal", label: "İptal", cls: "bg-white/5 text-muted-foreground border-border" },
+  { key: "teslim", label: "Teslim edildi", cls: "bg-emerald-500/15 text-emerald-700 border-emerald-500/30" },
+  { key: "iptal", label: "İptal", cls: "bg-black/[0.04] text-muted-foreground border-border" },
 ];
 const empty: Order = { customer: "", phone: "", city: "", product_id: null, product_name: "", price: "", deposit: "", status: "kapora", note: "" };
 const waLink = (phone?: string) => {
@@ -138,7 +138,7 @@ function OrdersPage() {
                       {STATUSES.map((s) => <option key={s.key} value={s.key} className="bg-background text-foreground">{s.label}</option>)}
                     </select>
                     {wa ? (
-                      <a href={wa} target="_blank" rel="noreferrer" title="WhatsApp" className="flex h-9 w-9 items-center justify-center rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-400">
+                      <a href={wa} target="_blank" rel="noreferrer" title="WhatsApp" className="flex h-9 w-9 items-center justify-center rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-700">
                         <MessageCircle className="h-4 w-4" />
                       </a>
                     ) : null}
