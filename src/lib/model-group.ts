@@ -56,6 +56,18 @@ export function modelGroupKey(name: string, collection = "", id = ""): { key: st
   const rawEx = raw.replace(/croc[- ](embossed|effect)/gi, "embossed");
   // personalised pieces are one-offs: never grouped
   if (/personali|strap|volume/i.test(collection)) return { key: `${collection}::solo::${id || raw.toLowerCase()}`, title: raw, variant: "" };
+  // clothing: only the same garment in another colour shares a card — the colour is the last words of the name
+  if (/clothing/i.test(collection)) {
+    const ws = raw.split(" ");
+    let i = ws.length;
+    while (i > 1) {
+      const lw = ws[i - 1].toLowerCase();
+      if ((colourRe.test(lw) && COLOURS.includes(lw)) || lw === "and" || lw === "ivory" || lw === "ecru" || lw === "camel" || lw === "mint" || lw === "navy" || lw === "burgundy") i--;
+      else break;
+    }
+    const title = ws.slice(0, i).join(" ");
+    return { key: `${collection}::cl::${title.toLowerCase()}`, title, variant: ws.slice(i).join(" ") || raw };
+  }
   // exotic skins and non-leather materials change the price, so each one is its own card
   const ex = (rawEx.match(EXOTIC)?.[0] || "").toLowerCase();
   const exotic = !ex ? "" : ex.startsWith("himalaya") ? "Himalaya" : /croc|alligator|niloticus|porosus/.test(ex) ? "Crocodile"
