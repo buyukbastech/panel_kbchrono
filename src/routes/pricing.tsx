@@ -40,12 +40,12 @@ function PricingPage() {
   const [loading, setLoading] = useState(true);
   const [col, setCol] = useState(typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("kat") ?? "" : "");
   const [show, setShow] = useState<"new" | "none" | "priced" | "all">(typeof window !== "undefined" && /[?&]yeni=1/.test(window.location.search) ? "new" : "none");
-  const [q, setQ] = useState("");
+  const [q, setQ] = useState(typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("q") ?? "" : "");
   const [limit, setLimit] = useState(40);
   const [busy, setBusy] = useState<string | null>(null);
 
   useEffect(() => {
-    fetchAllProducts("id,name,price,image,images,collection,status,created_at")
+    fetchAllProducts("id,name,sku,price,image,images,collection,status,created_at")
       .then((d) => setAll((d as P[]).filter((p) => p.status === "taslak")))
       .catch((e) => toast.error("Ürünler yüklenemedi: " + e.message))
       .finally(() => setLoading(false));
@@ -73,7 +73,7 @@ function PricingPage() {
     if (show === "new" && priced) return false;
     if (show === "none" && priced) return false;
     if (show === "priced" && !priced) return false;
-    return words.every((w) => (g.title + " " + g.items.map((i) => i.name).join(" ")).toLowerCase().includes(w));
+    return words.every((w) => (g.title + " " + g.items.map((i) => i.name + " " + ((i as any).sku || "")).join(" ")).toLowerCase().includes(w));
   });
   const unpriced = all.filter((p) => !hasPrice(p)).length;
 

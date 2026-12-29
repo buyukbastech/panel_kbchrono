@@ -12,9 +12,12 @@ const COLOURS = [
   "espresso","cinnamon","hazel","walnut","honey","butter","vanilla","milk","snow","jet","ebony","matte","shiny","metallic","tricolor",
   "brownie","fog","cloud","ash","smoke","sage","forest","army","bottle","cobalt","powder","blush","nougat","toffee","latte","bluejean",
   "bambou","bamboo","pistachio","kiwi","lime","off-white","rosso","bianco","nero","malachite","celeste","glycine","jaune","poussin","capucine","feu","cuivre","sesame","gold-tone","silver-tone","palladium",
+  // Hermès colour names
+  "kaki","beton","electrique","anemone","argent","or","alezan","colvert","raisin","saphir","marron","fonce","vanille","ambre","aubergine",
+  "havane","chocolat","parchemin","zellige","royal","criquet","menthe","marine","sylvestre","cypres","nuit","cyclamen","framboise","sakura","biscuit",
 ];
 const EXOTIC = /\b(croc(?!het)\w*|alligator|niloticus|porosus|ostrich|lizard|python|shiny croc|exotic|himalaya)\b/i;
-const FABRIC = /\b(suede|tweed|shearling|denim|velvet|raffia|satin|wool|cotton|metallic|patent|crochet|straw|nylon|sequin|crystal|glitter|leopard|polka)\b/i;
+const FABRIC = /\b(toile|canvas|suede|tweed|shearling|denim|velvet|raffia|satin|wool|cotton|metallic|patent|crochet|straw|nylon|sequin|crystal|glitter|leopard|polka)\b/i;
 const SIZE = /\b(nano|mini|micro|small|medium|large|xl|xs|pm|mm|gm|baby|jumbo|maxi|teen|\d{2}(?:\s?cm)?)\b/i;
 const colourRe = new RegExp(`\\b(${COLOURS.join("|")})\\b`, "i");
 
@@ -22,7 +25,7 @@ const MATERIALS = new Set([
   "leather","calfskin","lambskin","goatskin","suede","canvas","goyardine","monogram","damier","ebene","azur","togo","epsom","clemence",
   "swift","caviar","grained","smooth","matte","shiny","quilted","woven","raffia","denim","nylon","patent","satin","velvet","tweed","wool",
   "cashmere","cotton","silk","jacquard","embossed","box","chevre","evercolor","barenia","tadelakt","novillo","sombrero","toile","h","fabric",
-  "metallic","mirror","glitter","crystal","sequin","pebbled","textured","lacquered","coated","grosgrain","mesh","knit","jersey","linen","nappa","napa","intrecciato","padded","shearling","terry","crinkled","lacquer","nubuck","perforated","studded","croc-embossed","croc-effect",
+  "metallic","mirror","glitter","crystal","sequin","pebbled","textured","lacquered","coated","grosgrain","mesh","knit","jersey","linen","nappa","napa","intrecciato","padded","shearling","terry","crinkled","lacquer","nubuck","perforated","studded","croc-embossed","croc-effect","calf",
 ]);
 const JOIN = new Set(["and", "&", "with", "-", "/", "·", ","]);
 
@@ -80,7 +83,7 @@ export function modelGroupKey(name: string, collection = "", id = ""): { key: st
   });
   if (!modelWords.length) {
     // wallets, card holders and belts are named "<brand> <type> <colour>": the colours of one type are one card
-    if (/wallet|card holder|belt/i.test(collection)) {
+    if (/wallet|card holder|belt/i.test(collection) || (/rare bags/i.test(collection) && keep.length >= 3)) {
       const t = keep.filter((w) => !FABRIC.test(w)).join(" ");
       const tg = [exotic, fabric].filter(Boolean).join(" · ");
       const title = t + (tg ? ` · ${tg}` : "");
