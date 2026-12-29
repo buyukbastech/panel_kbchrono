@@ -46,7 +46,7 @@ function PricingPage() {
 
   useEffect(() => {
     fetchAllProducts("id,name,sku,price,image,images,collection,status,created_at")
-      .then((d) => setAll((d as P[]).filter((p) => p.status === "taslak")))
+      .then((d) => setAll((d as P[]).filter((p) => p.status === "taslak" || (p.status === "yayinda" && !(p.price && String(p.price).trim())))))
       .catch((e) => toast.error("Ürünler yüklenemedi: " + e.message))
       .finally(() => setLoading(false));
   }, []);
