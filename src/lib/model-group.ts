@@ -24,7 +24,7 @@ const colourRe = new RegExp(`\\b(${COLOURS.join("|")})\\b`, "i");
 const MATERIALS = new Set([
   "leather","calfskin","lambskin","goatskin","suede","canvas","goyardine","monogram","damier","ebene","azur","togo","epsom","clemence",
   "swift","caviar","grained","smooth","matte","shiny","quilted","woven","raffia","denim","nylon","patent","satin","velvet","tweed","wool",
-  "cashmere","cotton","silk","jacquard","embossed","box","chevre","evercolor","barenia","tadelakt","novillo","sombrero","toile","h","fabric",
+  "cashmere","cotton","silk","jacquard","embossed","box","chevre","evercolor","barenia","tadelakt","novillo","sombrero","toile","fabric",
   "metallic","mirror","glitter","crystal","sequin","pebbled","textured","lacquered","coated","grosgrain","mesh","knit","jersey","linen","nappa","napa","intrecciato","padded","shearling","terry","crinkled","lacquer","nubuck","perforated","studded","croc-embossed","croc-effect","calf",
 ]);
 const JOIN = new Set(["and", "&", "with", "-", "/", "·", ","]);

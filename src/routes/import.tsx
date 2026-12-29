@@ -79,6 +79,11 @@ function ImportPage() {
   };
 
   const fetchFile = async (url: string, name: string): Promise<File> => {
+    if (url.startsWith("pack:")) {
+      const b = covers.current[url.slice(5)];
+      if (!b) throw new Error("paket görseli yok: " + url);
+      return new File([b], name, { type: b.type || "image/jpeg" });
+    }
     let last: any;
     for (let t = 0; t < 3; t++) {
       try {
