@@ -3,7 +3,8 @@ import { useRef, useState } from "react";
 import { Sidebar, MobileNav } from "@/components/admin/Sidebar";
 import { requireAuth, useInactivityLogout } from "@/lib/auth-guard";
 import { uploadProductImage } from "@/lib/storage";
-import { createProductServerFn } from "@/lib/products-server";
+import { createProductServerFn, refreshSite } from "@/lib/products-server";
+import { supabase } from "@/lib/supabase";
 
 export const Route = createFileRoute("/import")({
   beforeLoad: requireAuth,
@@ -19,6 +20,8 @@ type Item = {
   status?: string;
   cover: string;
   details: string[];
+  /** "cover": replace the cover of the existing product with this SKU (other photos kept) */
+  mode?: "cover";
 };
 
 const DONE_KEY = "kb_import_done";
@@ -99,9 +102,25 @@ function ImportPage() {
     throw last;
   };
 
+  const replaceCover = async (it: Item, cov: Blob) => {
+    if (!it.sku) throw new Error("SKU yok");
+    const { data: rows, error } = await supabase.from("products").select("id, images").eq("sku", it.sku).neq("status", "arsiv");
+    if (error) throw error;
+    if (!rows || rows.length !== 1) throw new Error(`SKU ${it.sku}: ${rows?.length || 0} ürün bulundu`);
+    const ext = cov.type === "image/webp" ? "webp" : cov.type === "image/jpeg" ? "jpg" : "png";
+    const url = await uploadProductImage(new File([cov], `cover.${ext}`, { type: cov.type }));
+    const old: string[] = (rows[0].images as string[]) || [];
+    const images = [url, ...old.slice(1)];
+    const patch: Record<string, any> = { image: url, images, updated_at: new Date().toISOString() };
+    if (it.status) patch.status = it.status;
+    const { error: e2 } = await supabase.from("products").update(patch).eq("id", rows[0].id);
+    if (e2) throw e2;
+  };
+
   const runOne = async (it: Item) => {
     const cov = covers.current[it.cover];
     if (!cov) throw new Error("kapak yok");
+    if (it.mode === "cover") return replaceCover(it, cov);
     const urls: string[] = [];
     const ext = cov.type === "image/webp" ? "webp" : cov.type === "image/jpeg" ? "jpg" : "png";
     urls.push(await uploadProductImage(new File([cov], `cover.${ext}`, { type: cov.type })));
@@ -151,6 +170,7 @@ function ImportPage() {
         }
       })
     );
+    refreshSite();
     g.running = false;
     g.finished = true;
     setStats((p) => ({ ...p, running: false }));
