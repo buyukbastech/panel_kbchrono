@@ -202,7 +202,7 @@ function PricingPage() {
       ) : (
         <>
           <div className="mb-3 flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
-            <span>{list.length} kart · {list.reduce((a, g) => a + g.items.length, 0)} ürün · sadece aynı modelin renkleri aynı kartta · başlıktaki kutu: o tipteki fiyatsızların hepsine · Enter ile kaydedilir</span>
+            <span>{list.length} kart · {list.reduce((a, g) => a + g.items.length, 0)} ürün · kart: bir model, renkleri ve boyları · başlık: markanın o türdeki bütün çantaları (krokodil ayrı) · Enter ile kaydedilir</span>
             {col === "Jewellery" && list.some((g) => g.items.some((i) => !hasPrice(i))) ? (
               <button onClick={() => publishOnRequest(list)} disabled={!!busy} className="inline-flex items-center gap-1.5 rounded-full border border-gold px-4 py-2 text-sm text-gold hover:bg-gold/10 disabled:opacity-50">
                 {busy === "por" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Rocket className="h-4 w-4" />} Fiyatsız {list.flatMap((g) => g.items).filter((i) => !hasPrice(i)).length} mücevheri "Price on request" ile yayına al
@@ -214,6 +214,17 @@ function PricingPage() {
               </button>
             ) : null}
           </div>
+          {fullSec.size > 1 ? (
+            <details open className="mb-8 rounded-2xl border border-gold/30 bg-gold/5 p-4">
+              <summary className="cursor-pointer font-display text-lg text-gold">Hızlı grup fiyatı · {fullSec.size} grup (marka · çanta türü)</summary>
+              <p className="mb-3 mt-1 text-xs text-muted-foreground">Bir gruba fiyat yazıp Enter'a bas: o gruptaki bütün fiyatsız ürünlere aynı fiyat girer. Tek tek değiştirmek istersen aşağıdaki kartları kullan.</p>
+              <div className="grid grid-cols-1 gap-x-8 lg:grid-cols-2">
+                {[...fullSec.entries()].map(([name, gs]) => (
+                  <SectionHead key={name} sec={{ name, groups: gs }} busy={busy === "sec:" + gs[0].section} onPrice={(v) => priceSection(gs, v)} />
+                ))}
+              </div>
+            </details>
+          ) : null}
           {sections.map((sec) => (
             <div key={sec.name} className="mb-8">
               <SectionHead sec={{ name: sec.name, groups: sec.all }} busy={busy === "sec:" + sec.groups[0].section} onPrice={(v) => priceSection(sec.all, v)} />

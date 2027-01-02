@@ -162,6 +162,7 @@ const BRAND_NAMES: Array<[RegExp, string]> = [
   [/bottega veneta/i, "Bottega Veneta"], [/miu miu/i, "Miu Miu"], [/loro piana/i, "Loro Piana"], [/\bdior\b/i, "Dior"],
   [/balenciaga/i, "Balenciaga"], [/c[eé]line/i, "Celine"], [/loewe/i, "Loewe"], [/prada/i, "Prada"], [/fendi/i, "Fendi"],
   [/gucci/i, "Gucci"], [/saint laurent|\bysl\b/i, "Saint Laurent"], [/valentino/i, "Valentino"], [/givenchy/i, "Givenchy"],
+  [/herm[eè]s/i, "Hermès"], [/chanel/i, "Chanel"], [/louis vuitton/i, "Louis Vuitton"], [/goyard/i, "Goyard"],
   [/chlo[eé]/i, "Chloé"], [/burberry/i, "Burberry"], [/delvaux/i, "Delvaux"], [/moynat/i, "Moynat"],
 ];
 const brandOf = (name: string) => BRAND_NAMES.find(([re]) => re.test(name))?.[1] || name.split(" ")[0];
@@ -181,11 +182,16 @@ const lineOf = (title: string) => {
  */
 export function pricingGroup(name: string, collection = "", id = ""): { key: string; title: string; variant: string; section: string } {
   const g = modelGroupKey(name, collection, id);
-  if (!/rare bags/i.test(collection) || SIZE_PRICED.test(name)) return { ...g, section: typeSection(name) };
+  if (!/rare bags/i.test(collection)) return { ...g, section: typeSection(name) };
   const brand = brandOf(name);
-  const line = lineOf(g.title);
-  const fam = FAMILIES.find(([re]) => re.test(name))?.[1] || (line ? `${line} Serisi` : "Diğer Çantalar");
-  if (g.key.includes("::solo::")) return { ...g, section: `${brand} · ${fam}`.trim() };
+  // heading = brand + bag type; every crocodile / exotic bag of a brand goes under one heading of its own
+  const isExotic = EXOTIC.test(name.replace(/croc[- ](embossed|effect)/gi, "embossed"));
+  const fam = isExotic ? "Krokodil & Egzotik Deri"
+    : /c[eé]line/i.test(name) && /luggage/i.test(name) ? "El Çantaları" // Celine Luggage is a handbag
+    : FAMILIES.find(([re]) => re.test(name))?.[1] || "El Çantaları";
+  const section = `${brand} · ${fam}`;
+  // Hermès / Chanel / LV / Goyard: each size keeps its own card (different prices), only the heading changes
+  if (SIZE_PRICED.test(name) || g.key.includes("::solo::")) return { ...g, section };
   // drop the size words and the "· Suede / Canvas" tag: they move into the variant line
   const [base0, ...tags] = g.title.split(" · ");
   // exotic skins stay their own card (much higher price); suede / canvas / nylon… join the leather one
@@ -214,6 +220,6 @@ export function pricingGroup(name: string, collection = "", id = ""): { key: str
     key: `${collection}::pr::${title.toLowerCase()}`,
     title,
     variant: [extra, g.variant].filter(Boolean).join(" · "),
-    section: `${brand} · ${fam}`.trim(),
+    section,
   };
 }
