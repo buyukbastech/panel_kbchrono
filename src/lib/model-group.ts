@@ -135,3 +135,85 @@ export function typeSection(name: string): string {
   }
   return out.join(" ") || raw;
 }
+
+/** Brands whose sizes / leathers are priced very differently: their cards stay split by size. */
+const SIZE_PRICED = /\b(herm[eè]s|chanel|louis vuitton|goyard)\b/i;
+
+/** Bag families for the pricing screen: every backpack of a brand under one heading, every tote under another… */
+const FAMILIES: Array<[RegExp, string]> = [
+  [/backpack|rucksack/i, "Sırt Çantaları"],
+  [/belt bag|bum bag|waist bag|fanny/i, "Kemer Çantaları"],
+  [/briefcase|document|attach[eé]|portfolio/i, "Evrak Çantaları"],
+  [/vanity|cosmetic|toiletry|make-?up/i, "Vanity & Kozmetik Çantaları"],
+  [/duffle|duffel|weekender|travel|luggage|suitcase|trolley|keepall|holdall|sport bag|gym bag/i, "Seyahat Çantaları"],
+  [/camera/i, "Kamera Çantaları"],
+  [/bowling|boston/i, "Bowling Çantaları"],
+  [/bucket/i, "Kova (Bucket) Çantalar"],
+  [/hobo|crescent|half moon|sardine/i, "Hobo Çantalar"],
+  [/basket|wicker|cage/i, "Sepet Çantalar"],
+  [/tote|shopping|shopper|cabas/i, "Tote Çantalar"],
+  [/clutch|pouch|envelope|minaudi|phone|wristlet|pochette/i, "Clutch & Pouch"],
+  [/crossbody|messenger|sling|saddle/i, "Çapraz Çantalar"],
+  [/top handle|satchel|frame|doctor/i, "El Çantaları"],
+  [/shoulder|flap|baguette|chain/i, "Omuz Çantaları"],
+];
+
+const BRAND_NAMES: Array<[RegExp, string]> = [
+  [/bottega veneta/i, "Bottega Veneta"], [/miu miu/i, "Miu Miu"], [/loro piana/i, "Loro Piana"], [/\bdior\b/i, "Dior"],
+  [/balenciaga/i, "Balenciaga"], [/c[eé]line/i, "Celine"], [/loewe/i, "Loewe"], [/prada/i, "Prada"], [/fendi/i, "Fendi"],
+  [/gucci/i, "Gucci"], [/saint laurent|\bysl\b/i, "Saint Laurent"], [/valentino/i, "Valentino"], [/givenchy/i, "Givenchy"],
+  [/chlo[eé]/i, "Chloé"], [/burberry/i, "Burberry"], [/delvaux/i, "Delvaux"], [/moynat/i, "Moynat"],
+];
+const brandOf = (name: string) => BRAND_NAMES.find(([re]) => re.test(name))?.[1] || name.split(" ")[0];
+/** Model line for bags that name no family ("Arcade Bag", "Lady Dior Bag", "Extra Bag L23"): brand-less first model word. */
+const lineOf = (title: string) => {
+  const ws = title.replace(/^(christian dior|dior|bottega veneta|miu miu|loro piana)\s+(christian dior\s+|dior\s+(?!bag))?/i, "")
+    .split(/\s+/).filter(Boolean)
+    .filter((w) => !GENERIC.has(w.toLowerCase()) && !/^(nano|mini|micro|small|medium|large|xl|xs)$/i.test(w));
+  if (!ws.length) return "";
+  return /^(lady|le|la|the|double|extra)$/i.test(ws[0]) && ws[1] && !/^l\d+$/i.test(ws[1]) ? `${ws[0]} ${ws[1]}` : ws[0];
+};
+
+/**
+ * Pricing-screen grouping, coarser than modelGroupKey: for bags (except Hermès / Chanel / LV / Goyard) the sizes and
+ * leathers of one model share a card ("Arcade Bag", "Arcade Bag Large", "Arcade Bag · Suede" → "Arcade Bag"), and
+ * every card sits under a bag-family heading ("Bottega Veneta · Sırt Çantaları") that can be priced in one go.
+ */
+export function pricingGroup(name: string, collection = "", id = ""): { key: string; title: string; variant: string; section: string } {
+  const g = modelGroupKey(name, collection, id);
+  if (!/rare bags/i.test(collection) || SIZE_PRICED.test(name)) return { ...g, section: typeSection(name) };
+  const brand = brandOf(name);
+  const line = lineOf(g.title);
+  const fam = FAMILIES.find(([re]) => re.test(name))?.[1] || (line ? `${line} Serisi` : "Diğer Çantalar");
+  if (g.key.includes("::solo::")) return { ...g, section: `${brand} · ${fam}`.trim() };
+  // drop the size words and the "· Suede / Canvas" tag: they move into the variant line
+  const [base0, ...tags] = g.title.split(" · ");
+  // exotic skins stay their own card (much higher price); suede / canvas / nylon… join the leather one
+  const exo = tags.join(" ").split(" ").filter((w) => /^(crocodile|lizard|python|ostrich|himalaya|exotic)$/i.test(w));
+  const tag = tags.join(" ").split(" ").filter((w) => w && !exo.includes(w)).join(" ");
+  const base = base0;
+  const sizes: string[] = [];
+  const kept = base.split(" ").filter((w) => {
+    const lw = w.toLowerCase();
+    // size words and small finishes (vintage wash, tie-dye, padlock, tassels…) are variants of the same bag
+    if (/^(nano|mini|micro|small|medium|large|xl|xs|xxl|maxi|jumbo|teen|tall|wide|vintage|tie-dye|tortoise|padlock|tassels|toggle)$/.test(lw)) { sizes.push(w); return false; }
+    return true;
+  });
+  // "Mini Bag" would be left as just "Bag": then keep the size in the title
+  const hasModel = (ws: string[]) => ws.filter((w) => !BRANDS.has(w.toLowerCase()) && !GENERIC.has(w.toLowerCase())).length > 0;
+  // "Mini Top Handle Hobo Bag Small": without any size it would be a bare type, so keep only the first size word
+  let title0 = kept.join(" ");
+  if (!hasModel(kept) && sizes.length) {
+    const first = sizes.shift()!;
+    const bw = base.split(" ");
+    title0 = bw.filter((w) => w === first || !sizes.includes(w)).join(" ");
+  }
+  const title = title0 + (exo.length ? ` · ${exo.join(" ")}` : "");
+  const extra = [sizes.join(" "), g.variant.toLowerCase().includes(tag.toLowerCase()) ? "" : tag].filter(Boolean).join(" · ");
+  return {
+    key: `${collection}::pr::${title.toLowerCase()}`,
+    title,
+    variant: [extra, g.variant].filter(Boolean).join(" · "),
+    section: `${brand} · ${fam}`.trim(),
+  };
+}

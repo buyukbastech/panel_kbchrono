@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { PageShell } from "@/components/admin/PageShell";
 import { fetchAllProducts, updateProductsServerFn } from "@/lib/products-server";
 import { requireAuth, useInactivityLogout } from "@/lib/auth-guard";
-import { modelGroupKey, typeSection } from "@/lib/model-group";
+import { pricingGroup } from "@/lib/model-group";
 
 export const Route = createFileRoute("/pricing")({
   beforeLoad: requireAuth,
@@ -55,8 +55,8 @@ function PricingPage() {
     const m = new Map<string, Group>();
     for (const p of all) {
       const c = p.collection || "";
-      const { key, title, variant } = modelGroupKey(p.name, c, p.id);
-      const g = m.get(key) || { key, title, collection: c, section: typeSection(p.name), items: [] };
+      const { key, title, variant, section } = pricingGroup(p.name, c, p.id);
+      const g = m.get(key) || { key, title, collection: c, section, items: [] };
       g.items.push({ ...p, variant });
       m.set(key, g);
     }
@@ -243,8 +243,8 @@ function SectionHead({ sec, busy, onPrice }: { sec: { name: string; groups: Grou
   return (
     <div className="mb-3 flex flex-wrap items-center gap-3 border-b border-gold/20 pb-2">
       <div className="font-display text-xl">{sec.name.split(" · ").slice(1).join(" · ")}</div>
-      <div className="text-xs text-muted-foreground">{items.length} ürün · {open} fiyatsız</div>
-      {open > 1 ? (
+      <div className="text-xs text-muted-foreground">{sec.groups.length} model · {items.length} ürün · {open} fiyatsız</div>
+      {open >= 1 ? (
         <form className="ml-auto flex items-center gap-2" onSubmit={(e) => { e.preventDefault(); onPrice(val); }}>
           <span className="text-muted-foreground">$</span>
           <input value={val} onChange={(e) => setVal(e.target.value.replace(/[^\d.,]/g, ""))} inputMode="numeric" placeholder={`${open} fiyatsızın hepsine`}
