@@ -15,6 +15,8 @@ const COLOURS = [
   // Hermès colour names
   "kaki","beton","electrique","anemone","argent","or","alezan","colvert","raisin","saphir","marron","fonce","vanille","ambre","aubergine",
   "havane","chocolat","parchemin","zellige","royal","criquet","menthe","marine","sylvestre","cypres","nuit","cyclamen","framboise","sakura","biscuit",
+  // more colour words used in Bottega Veneta / Miu Miu / Loro Piana names
+  "aqua","chalk","magenta","bright","steel","chrome","cornflower","grass","pure","seafoam","midnight","rosewood","blonde","oat","greige","oatmeal","rust",
 ];
 const EXOTIC = /\b(croc(?!het)\w*|alligator|niloticus|porosus|ostrich|lizard|python|shiny croc|exotic|himalaya)\b/i;
 const FABRIC = /\b(toile|canvas|suede|tweed|shearling|denim|velvet|raffia|satin|wool|cotton|metallic|patent|crochet|straw|nylon|sequin|crystal|glitter|leopard|polka)\b/i;
@@ -27,6 +29,8 @@ const MATERIALS = new Set([
   "cashmere","cotton","silk","jacquard","embossed","box","chevre","evercolor","barenia","tadelakt","novillo","sombrero","toile","fabric",
   "metallic","mirror","glitter","crystal","sequin","pebbled","textured","lacquered","coated","grosgrain","mesh","knit","jersey","linen","nappa","napa","intrecciato","padded","shearling","terry","crinkled","lacquer","nubuck","perforated","studded","croc-embossed","croc-effect","calf",
 ]);
+/** Material words that, before the colour, name a different model rather than a leather of the same one. */
+const MODEL_MATERIALS = new Set(["studded","knit","padded","woven","crinkled","perforated","terry","mesh","jersey","linen"]);
 const JOIN = new Set(["and", "&", "with", "-", "/", "·", ","]);
 
 /** Brand words: they never make two listings the same model on their own. */
@@ -83,7 +87,10 @@ export function modelGroupKey(name: string, collection = "", id = ""): { key: st
   for (const w of noHw.split(" ").filter(Boolean)) {
     const lw = w.toLowerCase().replace(/[(),]/g, "");
     if (colourRe.test(lw) && COLOURS.includes(lw)) { out.push(w); cut = cutMode; }
-    else if (MATERIALS.has(lw) || (EXOTIC.test(lw) && !/croc-(embossed|effect)/.test(lw))) { out.push(w); cut = cutMode; }
+    // a leather / material word is part of the variant, but it does not end the model name on its own:
+    // "Intrecciato Belt Bag Black", "Arcadie Leather Bag Red" — the model words after it still count
+    else if (!cut && MODEL_MATERIALS.has(lw)) keep.push(w); // "Studded Bowling Bag", "Knit Hobo Bag" are other models
+    else if (MATERIALS.has(lw) || (EXOTIC.test(lw) && !/croc-(embossed|effect)/.test(lw))) { out.push(w); }
     else if (cut && !SIZE.test(lw)) out.push(w);
     else if (JOIN.has(lw)) continue;
     else keep.push(w);
